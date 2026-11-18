@@ -8,5 +8,12 @@ ledger/evidence.jsonl
 data/*.json
 reports/*.json
 reports/DAILY_REPORT.md
+
+# 例外：两次真实付费调用的原始证据不可重建——重建等于再次花钱，而用户明确
+# "不再扩大付费调用"。这类证据若不入库，clone 上 P0-2 的 PASS 就无从复核，
+# 正好是主仓库 .gitignore 反复警告的"只在这台机器上验证一次"缺陷。
+# 注意二者只含 last4，无明文密钥；逐字节保真由本目录 .gitattributes 保证。
+!reports/provider_real_call.json
+!reports/ai_hypothesis_e2e.json
 __pycache__/
 *.pyc

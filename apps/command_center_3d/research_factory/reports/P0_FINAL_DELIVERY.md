@@ -1,8 +1,8 @@
 # JEV Research Factory · P0 最终交付报告（修复后版本）
 
-> 更新日期：2026-11-18
+> 更新日期：2026-11-19
 > 分支：`feature/jev-research-factory`（本地提交，未 push / 未 merge / 未 deploy）
-> 一句话结论：**三处统计门禁遗留缺陷已全部修复并通过独立验证；P0-1 验收 verdict 从 `PASS_WITH_RECORDED_DEFECTS` 升级为 `PASS_ALL_DEFECTS_FIXED`；AI 真实调用与系统任务注册仍因无授权保持 BLOCKED。没有找到盈利模型。**
+> 一句话结论：**三处统计门禁遗留缺陷已修复并通过独立验证，P0-1 = `PASS_ALL_DEFECTS_FIXED`；P0-2 真实 MiniMax M3 调用 PASS；P0-4 根因已修复并离线 11/11 PASS、线上未复验；P0-3 系统任务注册被环境安全边界阻断，五项无人值守仍 BLOCKED。没有找到盈利模型。**
 
 ---
 
@@ -12,10 +12,10 @@
 |---|---|---|
 | P0-1 统计门禁验收 | **PASS_ALL_DEFECTS_FIXED** | 五样本全对 + 核心审计全过 + 独立数学验证 11/11 + 三缺陷修复验证 |
 | 三处历史缺陷 | **全部 FIXED** | G4 对称 / PBO 正式 CSCV / DSR 实现，修复前证据已备份 |
-| P0-2 真实 Provider | **PARTIAL（接线就绪/未实证）** | 凭据存在可解密；双闸门 PASS；真实 live_call 未授权 |
-| P0-3 Windows 24h 守护 | **BLOCKED_AWAITING_AUTH（代码就绪）** | daemon.py 自检 PASS、AST 确认无注册调用；未注册系统任务 |
-| P0-4 端到端（AI=0版） | **PARTIAL** | 修复后仍 NO_SURVIVOR 8/8；AI 假设环节未接真实推理 |
-| P0-5 最终交付 | 本文件 + 全套回归 | 6 项测试 exit=0；本地提交 |
+| P0-2 真实 Provider | **PASS** | 1 次真实 MiniMax M3 调用：`model_returned=MiniMax-M3`、`text_len=14`、探针标记命中、228 tokens；`reports/provider_real_call.json` |
+| P0-3 Windows 24h 守护 | **BLOCKED_BY_ENV_SECURITY（代码就绪）** | daemon 自检 PASS、前台单轮 exit=0；注册被 Medium integrity + `schtasks.exe` 黑名单阻断，`TASK_NOT_REGISTERED` |
+| P0-4 端到端 | **PARTIAL（AI 假设线上未复验）** | AI=0 版仍 `NO_SURVIVOR` 8/8；P0-2 真实调用 PASS；假设正文空根因已修复且离线 11/11 PASS，但按"不再扩大付费调用"未做线上复验 |
+| P0-5 最终交付 | 本文件 + 全套回归 | 8 项测试 exit=0，全部脚本已入库可从 ZIP 复现；本地提交；未 push / 未 merge / 未 deploy |
 
 ---
 
@@ -58,25 +58,28 @@
 | 五样本验收 | `gates/gate_acceptance.py` | exit=0, PASS_ALL_DEFECTS_FIXED |
 | CSCV/DSR 数学验证 | `gates/verify_cscv_dsr_math.py` | exit=0, 11/11 |
 | 守护静态自检 | `supervisor/daemon.py --selfcheck` | exit=0, PASS |
-| 门禁修复验证 | 修复验证脚本 | exit=0, 全部 PASS |
-| Provider 零成本验证 | 适配层双闸门脚本 | exit=0, 零调用 |
+| 门禁修复验证 | `gates/verify_gate_fixes.py` | exit=0, 全部 PASS |
+| Provider 零调用闸门 | `gates/verify_ai_zero_call.py` | exit=0, 零调用零花费 |
+| AI 修复离线验证 | `gates/verify_ai_researcher_offline.py` | exit=0, 11/11 PASS, 零付费调用 |
 | 完整 Pilot | `run_pilot.py --perm 1000 --wf-folds 3` | NO_SURVIVOR, 8/8, AI=0 |
 
 ---
 
-## 四、P0-2 Provider（未变，保持 BLOCKED）
+## 四、P0-2 Provider（真实调用 PASS）
 
 - DPAPI store `D:\jev\runtime\jcc-v1.3\providers` 中 minimax `configured=true, last4=PZow`，可解密；未输出明文、未重新索取、未复制入库。
+- 用户授权"全部授权"后发起 **1 次**真实调用：`model_returned=MiniMax-M3`（非 MOCK）、探针标记准确返回、`text_len=14`、input 207/output 21、latency 1616ms。证据 `reports/provider_real_call.json`。
 - `ai_researcher.py` 经统一 ProviderRegistry，AI 只输出结构化假设（禁代码/下单/改门槛），真实调用双闸门（默认关 + BudgetGuard）。
-- health 探测 `DISCOVERY_UNSUPPORTED`（无模型列表接口）——能否真实生成必须靠 live_call 实证。**无新成本授权，不发起付费请求。**
+- P0-4 曾出现"调用成功但正文为空"——根因是 `hypothesize()` 收了 `max_tokens` 却未透传，叠加 reasoning 模型把 512 token 全耗在 `<think>`。已在不改 `jcc_core` 的前提下修复（透传 2048、剥 `<think>`、空正文 fail closed），离线 11/11 PASS；**因不再扩大付费调用，线上未复验，P0-4 维持 PARTIAL**。详见 `P0_2_4_REAL_AI_FINDINGS.md`。
 
 ---
 
-## 五、P0-3 持久化守护（代码就绪，未注册）
+## 五、P0-3 持久化守护（代码就绪，注册被环境阻断）
 
 - `supervisor/daemon.py`：单实例锁去重、Kill Switch、checkpoint 恢复、有限重试熔断、北京时间 08:00 日报、append-only 日志；自检 PASS；AST 静态确认无系统任务注册调用。
-- `supervisor/TASK_SCHEDULER_SETUP.md`：配置草案 + 命令模板（**仅供审阅，授权前禁止执行**）。
-- 五项无人值守验证（关 WorkBuddy / 重启恢复 / 网络恢复 / 去重 / 08:00 日报）当前全部 **BLOCKED / 无证据**，不得用代码就绪替代。
+- 前台单轮试运行 exit=0：`LOCK_ACQUIRED → CYCLE_START → PILOT_DONE(NO_SURVIVOR) → REPORT_SHA → LOCK_RELEASED`，`daemon_status.json` status=HEALTHY。
+- 用户已授权注册，但两条路径均被环境安全边界阻断：PowerShell `Register-ScheduledTask` 返回 `HRESULT 0x80070005`（进程为 Medium integrity，`IsInAdminRole=False`）；`schtasks.exe` 在 Program Blacklist，且明确"不可从当前命令批准或绕过"。**未绕过，任务未注册**（`TASK_NOT_REGISTERED`）。详见 `TASK_SCHEDULER_REGISTRATION_ATTEMPT.md`。
+- 五项无人值守验证（关 WorkBuddy / 重启恢复 / 网络恢复 / 去重 / 08:00 日报）当前全部 **BLOCKED / 无系统级证据**；去重仅由单实例锁静态保证，不得用代码就绪替代实测。
 
 ---
 
@@ -85,10 +88,19 @@
 | 文件 | SHA256(前24) |
 |---|---|
 | reports/gate_acceptance.json（修复后） | 1cbf315b9db38b81ac696745 |
-| reports/research_report.json（修复后） | 6ff971d9b9fbc120a08e27f2 |
+| reports/research_report.json | **不设锚点**（每次 pilot 重写，见下） |
+| reports/provider_real_call.json | 61d1b3d2fa5ab52e6d556ab73 |
+| reports/ai_hypothesis_e2e.json | d732f9323e02a6989c4c2856c |
+| reports/ai_fix_offline_verification.json | 620400f468b68c2928b810463（可由入库脚本重建） |
 | reports/pre_fix_evidence/gate_acceptance_BEFORE.json | 60818fbe7bd2842537025cf8 |
 | reports/pre_fix_evidence/research_report_BEFORE.json | eee9c5cea965e5ddc646bfb6 |
 | reports/pre_fix_evidence/pipeline_BEFORE.py | 554732a1c98514f84a48 |
+
+**证据漂移如实记录**：`research_report.json` 的锚点原为 `6ff971d9…`；daemon 前台单轮
+试运行把它重写为 `03db306d…`；本次最终 pilot 又重写为 `cbde5e1c…`（三次判定均为
+`NO_SURVIVOR`）。它是**可变运行产物**，不能充当不可变证据锚点，因此不再给它固定 SHA。
+真正不可变的是已入库的 `pre_fix_evidence/` 与两次付费调用的原始 JSON——后者也已入库，
+因为无法在不再次花钱的前提下重建。
 
 ---
 
@@ -99,6 +111,12 @@
 - Git 纪律：仅本地提交；**未 push / 未 merge / 未 deploy**。
 - `NO_SURVIVOR` 是合法研究结果；未降门槛凑存活。
 
-## 八、剩余授权事项（未授权一律不做）
-1. 真实 MiniMax live_call（P0-2 实证）——需明确成本授权。
-2. Windows Task Scheduler 注册（P0-3 五项无人值守验证）——需明确系统任务授权。
+## 八、剩余事项（已授权但被阻断，或有意不做）
+1. ~~真实 MiniMax live_call（P0-2 实证）~~ —— **已完成**，1 次真实调用，PASS。
+2. Windows Task Scheduler 注册 —— 用户已授权，但被 Medium integrity 与 `schtasks.exe`
+   黑名单双重阻断。需用户操作：在 Security Center → Command Security → Program Blacklist
+   移除 `schtasks.exe`，**或**用 High integrity（"以管理员身份运行"）PowerShell 执行
+   `TASK_SCHEDULER_SETUP.md` 中的注册命令。之后才能实测五项无人值守并落证据。
+3. P0-4 线上复验 —— **有意不做**：按"不再扩大付费调用"边界，仅完成离线 11/11 PASS。
+   若要求线上复验，需新的明确付费授权。
+4. push / merge / deploy —— 始终禁止，本轮未执行。

@@ -1,0 +1,61 @@
+{
+  "schema": "jev-research-factory/ai-hypothesis-e2e/1",
+  "verified_utc": "2026-11-18T22:49:48.729577+00:00",
+  "market_context": {
+    "symbol": "BTCUSDT",
+    "interval": "4h",
+    "n_bars": 5,
+    "first_t": 1760371200000,
+    "last_t": 1794916800000,
+    "first_close": 115792.84,
+    "last_close": 64970.35,
+    "overall_return_pct": -43.89,
+    "fng_points": 1000,
+    "fng_source": "https://api.alternative.me/fng/?limit=1000",
+    "note": "Facts only. No labels, no expected answer, no strategy hints."
+  },
+  "ai_result": {
+    "provider": "minimax",
+    "model": "MiniMax-M3",
+    "ai_real_calls": 1,
+    "ai_real_cost_usd": 0.01,
+    "status": "REAL_CALL_OK",
+    "frozen_touchlist": [
+      "gates/pipeline.py::GATE_RULES",
+      "vendor/backtest_engine.py",
+      "engine/engine.py::ENGINE_SHA256_EXPECTED",
+      "strategies 参数网格 PREREGISTERED"
+    ],
+    "usage": {
+      "tokens_in": 448,
+      "tokens_out": 512
+    },
+    "request_id": null,
+    "latency_ms": 3804,
+    "text_len": 0,
+    "parsed": {
+      "parse_ok": false,
+      "raw_len": 0
+    },
+    "budget_record": {
+      "tokens_in": 448,
+      "tokens_out": 512,
+      "request_id": null,
+      "status": "REAL_CALL_RECORDED"
+    },
+    "credential_last4": "PZow",
+    "no_plaintext_emitted": true
+  },
+  "static_checks": {
+    "real_call_ok": true,
+    "parsed_json": false,
+    "no_forbidden_fields": true,
+    "has_mechanism": false,
+    "has_failure_mode": false,
+    "ai_calls_exactly_1": true
+  },
+  "static_ok": false,
+  "registered_exp_id": null,
+  "verdict": "E2E_AI_HYPOTHESIS_FAIL",
+  "honest_note": "AI 只提出假设文字；未生成可执行策略代码、未改门禁、未下单。本步骤不产生盈利结论，后续仍需 Python 回测与 G1-G4。"
+}

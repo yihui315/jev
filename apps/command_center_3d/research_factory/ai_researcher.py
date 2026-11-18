@@ -88,30 +88,77 @@ SYSTEM_PROMPT = (
 )
 
 
+def _strip_reasoning(text):
+    """剥掉 reasoning 模型的 <think>...</think> 块，只保留最终答复。
+
+    MiniMax-M3 曾在 512 token 预算内把全部 token 消耗在 <think> 里，正文被
+    截断成空串（实证：reports/ai_hypothesis_e2e.json，text_len=0，
+    tokens_out=512）。解析前显式剥离，避免"请求成功但正文为空"被当成有效产物。
+    """
+    raw = text or ""
+    while "<think>" in raw:
+        start = raw.find("<think>")
+        end = raw.find("</think>", start)
+        if end < 0:
+            # 未闭合的推理块：其后全部视为推理，正文为空。
+            raw = raw[:start]
+        else:
+            raw = raw[:start] + raw[end + len("</think>"):]
+    return raw.strip()
+
+
 def _parse_hypothesis(text):
-    """从模型回复里提取 JSON（容错：剥掉 ```json 围栏与前后文字）。"""
-    raw = (text or "").strip()
+    """从模型回复里提取 JSON（容错：先剥 <think>，再剥 ```json 围栏与前后文字）。"""
+    raw = _strip_reasoning(text)
     if raw.startswith("```"):
         raw = raw.strip("`")
         if raw.lower().startswith("json"):
             raw = raw[4:].strip()
     start, end = raw.find("{"), raw.rfind("}")
     if start < 0 or end <= start:
-        return {"parse_ok": False, "raw_len": len(text or "")}
+        return {"parse_ok": False, "raw_len": len(text or ""),
+                "answer_len": len(raw), "reasoning_stripped": raw != (text or "").strip()}
     try:
         obj = json.loads(raw[start:end + 1])
     except ValueError as exc:
-        return {"parse_ok": False, "error": "JSON_DECODE", "detail": str(exc)[:120]}
+        return {"parse_ok": False, "error": "JSON_DECODE", "detail": str(exc)[:120],
+                "answer_len": len(raw)}
     allowed = set(HYPOTHESIS_SCHEMA["allowed_fields"])
     forbidden = set(HYPOTHESIS_SCHEMA["forbidden_fields"])
     clean = {k: v for k, v in obj.items() if k in allowed}
     leaked = sorted(set(obj.keys()) & forbidden)
     return {"parse_ok": True, "hypothesis": clean, "forbidden_fields_leaked": leaked,
-            "schema": "research_hypothesis_only"}
+            "schema": "research_hypothesis_only", "answer_len": len(raw)}
+
+
+def _live_call_with_budget(reg, pid, prompt, max_tokens):
+    """与 ProviderRegistry.live_call() 等价，但把 max_tokens 交给调用方。
+
+    为什么不改 jcc_core：本模块冻结边界要求 ProviderRegistry 与历史真实成功
+    版本字节一致。这里只用 Registry 的公开 get() 构造同一个 provider，再把
+    max_tokens 传给同一个 generate()，返回结构逐字段对齐 live_call()，下游
+    无需任何改动，也没有自造 HTTP 客户端。
+    """
+    p = reg.get(pid)
+    if p is None:
+        return {"provider": pid, "ok": False, "error": "未配置该 Provider"}
+    if not p.has_credential():
+        return {"provider": pid, "ok": False, "error": "未配置 API Key"}
+    r = p.generate(prompt, max_tokens=max_tokens)
+    return {
+        "provider": pid,
+        "ok": True,
+        "model": r.model,
+        "latency_ms": r.latency_ms,
+        "request_id": r.request_id,
+        "usage": r.usage.as_dict(),
+        "text_len": len(r.text),
+        "text": r.text,
+    }
 
 
 def hypothesize(market_context, budget_guard, enable_real_call=False,
-                max_tokens=512, real_cost_per_call_usd=0.01):
+                max_tokens=2048, real_cost_per_call_usd=0.01):
     """
     提出研究假设。默认零调用：enable_real_call=False 或未获预算授权 -> 返回 BLOCKED。
 
@@ -146,7 +193,7 @@ def hypothesize(market_context, budget_guard, enable_real_call=False,
         json.dumps(market_context, ensure_ascii=False)[:1500] + \
         "\n\n请输出研究假设 JSON："
     try:
-        result = reg.live_call(PROVIDER_ID, prompt)
+        result = _live_call_with_budget(reg, PROVIDER_ID, prompt, max_tokens)
     except Exception as exc:
         out["status"] = "REAL_CALL_ERROR"
         out["error"] = type(exc).__name__ + ": " + str(exc)[:200]
@@ -166,8 +213,17 @@ def hypothesize(market_context, budget_guard, enable_real_call=False,
         real_cost_usd=real_cost_per_call_usd, request_id=result.get("request_id"),
     )
     parsed = _parse_hypothesis(result.get("text", ""))
+    # Fail closed：请求 200 但"可见正文"为空，绝不能记为 REAL_CALL_OK。
+    # 必须用剥掉 <think> 之后的 answer_len，不能用 raw text_len——
+    # 后者在"全部 token 都耗在推理块、答复为空"时仍然 > 0，正是 2026-11-18
+    # 事故被误判的边界。离线验证 verify_ai_researcher_offline.py 锁死此约束。
+    body_ok = (parsed.get("answer_len") or 0) > 0
     out.update({
-        "status": "REAL_CALL_OK",
+        "status": "REAL_CALL_OK" if body_ok else "REAL_CALL_EMPTY_BODY",
+        "body_ok": body_ok,
+        "hypothesis_ready": bool(body_ok and parsed.get("parse_ok")
+                                 and not parsed.get("forbidden_fields_leaked")),
+        "max_tokens_used": max_tokens,
         "ai_real_calls": 1,
         "ai_real_cost_usd": real_cost_per_call_usd,
         "usage": {"tokens_in": tin, "tokens_out": tout},
