@@ -1,0 +1,5 @@
+# 证据文件必须逐字节保真：禁止 CRLF->LF 转换，否则 SHA256 锚点失效。
+reports/pre_fix_evidence/*.json -text
+reports/pre_fix_evidence/*.py -text
+# 运行时报告 JSON 同样是证据，保持字节一致。
+reports/*.json -text
