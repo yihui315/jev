@@ -36,4 +36,9 @@
 - R2：四道门 + Supervisor 代码就绪；门链路自检 PASS（`reports/gate_selftest.json`）；pilot 8 实验全 G1 淘汰，`NO_SURVIVOR`。
 - R3：单次 Pilot + 自动日报跑通；**跨会话整晚无人值守未交付**——需授权注册 Windows Task Scheduler 独立持久任务（WorkBuddy 会话会终止后台进程）。
 - AI 研究员：接线就绪但未实证（BLOCKED_AWAITING_COST_AUTH）；DPAPI 凭据存在且可解密，适配层零调用/预算双闸门已验证，真实调用需显式授权。`ai_real_calls=0`、`ai_cost=$0`。
-- P0-1 统计门禁独立验收：五样本方向全对 + 核心算法审计 PASS；原实现 3 处缺陷（DSR 未实现、PBO 单一 split 简化、G4 真假不对称）已记录，正式 CSCV-PBO/DSR 见 `gates/cscv_dsr.py`。证据 `reports/gate_acceptance.json`（待独立 QA 复核）。
+- P0-1 统计门禁独立验收：五样本方向全对 + 核心算法审计 PASS + 独立 known-answer 数学验证 11/11 通过（`gates/verify_cscv_dsr_math.py`）。
+- 三处历史缺陷已修复（保留修复前证据 `reports/pre_fix_evidence/`，SHA 见 P0_FINAL_DELIVERY）：
+  - G4 真假不对称 → `gate4_forward_permutation` 真实/置换同走 `_train_select_oos_net`，结果带 `selection_symmetry=FIXED`；
+  - PBO 单一 split 简化 → `pbo()` 默认 `use_cscv=True` 接入正式 CSCV（可用 `use_cscv=False` 回退对照，旧算法 PBO=0.0 严重低估过拟合）；
+  - DSR 声明未实现 → 新增 `finalize_metrics()` 正式计算，阈值 `DSR_MIN=0.95`（新增约束，不放宽既有门槛）。
+- 验收 verdict 由 `PASS_WITH_RECORDED_DEFECTS` 升级为 `PASS_ALL_DEFECTS_FIXED`。证据 `reports/gate_acceptance.json`。修复前报告 SHA `eee9c5ce…`。

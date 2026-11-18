@@ -110,14 +110,20 @@ def main():
                 S.upsert_exp(exp_id, "REJECTED", rec)
                 out["experiments"].append(rec); continue
 
-            # PBO / sample gates
+            # PBO(正式CSCV) / DSR / sample gates  [P0-1 缺陷修复后]
             pb = G.pbo(E, cls, grid, bars, fng, allow_short=allow_short)
             rec["PBO"] = pb
+            dsr = G.finalize_metrics(E, cls, grid, bars, fng, allow_short=allow_short)
+            rec["DSR"] = dsr
             # 独立 QA：重跑最优参数两次，比对 determinism sha
             qa = E.deterministic_selfcheck(bars, fng, cls, first_params, split)
             rec["QA"] = qa
-            rec["verdict"] = "PAPER_CANDIDATE" if (qa["pass"] and pb.get("pbo") is not None
-                              and pb["pbo"] <= G.PBO_MAX) else "REJECTED"
+            # 判定收紧（不放宽）：QA确定 + PBO<=上限 + DSR>=下限
+            rec["verdict"] = "PAPER_CANDIDATE" if (
+                qa["pass"] and pb.get("pbo") is not None and pb["pbo"] <= G.PBO_MAX
+                and dsr.get("pass_dsr")) else "REJECTED"
+            if rec["verdict"] != "PAPER_CANDIDATE":
+                rec["reject_at"] = "FINAL_METRICS"
             S.upsert_exp(exp_id, "PAPER_CANDIDATE" if rec["verdict"] == "PAPER_CANDIDATE" else "REJECTED", rec)
             out["experiments"].append(rec)
 

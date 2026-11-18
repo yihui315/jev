@@ -1,0 +1,346 @@
+{
+  "schema": "jev-research-factory/gate-acceptance/1",
+  "input_class": "SYNTHETIC_INPUT_NOT_RESEARCH_RESULT",
+  "seed": 20261118,
+  "n_bars_per_sample": 1200,
+  "grid": {
+    "fast": [
+      6,
+      8,
+      12,
+      20
+    ]
+  },
+  "layer_A_algorithm_audit": {
+    "G2_full_reopt_each_perm": {
+      "pass": true,
+      "evidence": "每条假序列调用 _grid_best 跑完整参数网格再取最优"
+    },
+    "G2_finite_sample_pvalue": {
+      "pass": true,
+      "evidence": "p=(ge+1)/(n+1) 加一校正，无 p=0"
+    },
+    "G3_train_cut_before_window": {
+      "pass": true,
+      "evidence": "train_bars=ctx.bars[:idx_s]，训练严格止于验证窗之前"
+    },
+    "G3_validation_cut_at_fold": {
+      "pass": true,
+      "evidence": "validation_bars=ctx.bars[:idx_e]，验证上下文在 fold 结束截断"
+    },
+    "G4_preserves_initial_train_window": {
+      "pass": true,
+      "evidence": "full=train_bars+fb，训练窗真实保留、仅 OOS 段被置换"
+    },
+    "G4_finite_sample_pvalue": {
+      "pass": true,
+      "evidence": "p=(ge+1)/(cnt+1) 加一校正"
+    },
+    "G4_real_fake_asymmetry": {
+      "pass": false,
+      "actual": true,
+      "evidence": "real 取训练最优参数的 OOS 净；fake 取 fake 网格 OOS 最大值 -> 比较不对称，偏保守（不易假阳性，但会假阴性）",
+      "severity": "DEFECT_CONSERVATIVE",
+      "status": "RECORDED_NOT_FIXED_IN_FROZEN_FILE"
+    },
+    "DSR_declared_but_not_implemented": {
+      "pass": false,
+      "actual": true,
+      "evidence": "pipeline 顶部注释声明 DSR 但无 def deflated_sharpe_ratio",
+      "severity": "DEFECT_MISSING",
+      "fix": "cscv_dsr.deflated_sharpe_ratio 已独立实现并纳入本验收"
+    },
+    "PBO_single_split_simplified": {
+      "pass": false,
+      "actual": true,
+      "evidence": "pipeline.pbo() 用单一 72/28 切分，非组合交叉对称验证",
+      "severity": "DEFECT_SIMPLIFIED",
+      "fix": "cscv_dsr.pbo_cscv 已实现正式 CSCV 并纳入本验收"
+    },
+    "random_seed_fixed": {
+      "pass": true,
+      "evidence": "G2/G4/PBO 均 seed=20261118 固定"
+    },
+    "block_bootstrap_ohlc_consistent": {
+      "pass": true,
+      "evidence": "G2/G4 按 fake_close/b[\"c\"] 比例缩放 o/h/l，保持 OHLC 自洽"
+    }
+  },
+  "layer_B_g1_plateau_unit": [
+    {
+      "case": "single_point_spike",
+      "expect_pass": false,
+      "actual_pass": false,
+      "plateau_ratio": 0.25,
+      "ok": true
+    },
+    {
+      "case": "stable_plateau",
+      "expect_pass": true,
+      "actual_pass": true,
+      "plateau_ratio": 1.0,
+      "ok": true
+    },
+    {
+      "case": "few_trades_high_net",
+      "expect_pass": false,
+      "actual_pass": false,
+      "few_flag": true,
+      "ok": true
+    }
+  ],
+  "layer_B_five_samples": {
+    "S1_pure_random": {
+      "ground_truth": "NO_EDGE",
+      "expect": "REJECTED",
+      "G1": {
+        "gate": "GATE1_IN_SAMPLE",
+        "pass": false,
+        "best_train_net": -0.11761083464981803,
+        "n_combos": 4,
+        "n_profitable": 0,
+        "plateau_ratio": 0.0,
+        "few_trades_high_net_flag": false,
+        "note": "训练段最优净>0 且 邻近盈利占比>=阈值 且 无异常直线"
+      },
+      "verdict": "REJECTED",
+      "ok": true
+    },
+    "S2_stable_edge": {
+      "ground_truth": "REAL_TEMPORAL_EDGE_AR1",
+      "expect": "DETECTED",
+      "acceptance_criterion": "G1_pass AND G2_permutation_p<0.05",
+      "seed": 7,
+      "G1": {
+        "gate": "GATE1_IN_SAMPLE",
+        "pass": true,
+        "best_train_net": 1.459632650224818,
+        "n_combos": 4,
+        "n_profitable": 4,
+        "plateau_ratio": 1.0,
+        "few_trades_high_net_flag": false,
+        "note": "训练段最优净>0 且 邻近盈利占比>=阈值 且 无异常直线"
+      },
+      "G2": {
+        "gate": "GATE2_PERMUTATION",
+        "pass": true,
+        "n_perm": 300,
+        "block": 24,
+        "method": "block bootstrap + full re-optimization",
+        "real_best_train_net": 1.459632650224818,
+        "p_value": 0.04318936877076412,
+        "n_perm_ge_real": 12,
+        "full_run": false,
+        "note": "PILOT_REDUCED: n_perm<1000, not a full gate pass"
+      },
+      "G3": {
+        "gate": "GATE3_WALK_FORWARD",
+        "pass": true,
+        "folds": [
+          {
+            "fold": 0,
+            "start_ms": 1714673600001,
+            "end_ms": 1717265600001,
+            "train_n": 63,
+            "train_net": 1.6389665819901365,
+            "selected_params": {
+              "lookback": 5
+            },
+            "n": 15,
+            "net": 0.20374351129889767,
+            "win_rate": 0.6666666666666666,
+            "max_drawdown": 0.06237849917159203,
+            "status": "VALIDATED"
+          },
+          {
+            "fold": 1,
+            "start_ms": 1712081600001,
+            "end_ms": 1714673600001,
+            "train_n": 51,
+            "train_net": 1.459632650224818,
+            "selected_params": {
+              "lookback": 5
+            },
+            "n": 12,
+            "net": 0.07291085998103286,
+            "win_rate": 0.3333333333333333,
+            "max_drawdown": 0.08422815651861691,
+            "status": "VALIDATED"
+          },
+          {
+            "fold": 2,
+            "start_ms": 1709489600001,
+            "end_ms": 1712081600001,
+            "train_n": 40,
+            "train_net": 1.288551550022388,
+            "selected_params": {
+              "lookback": 5
+            },
+            "n": 11,
+            "net": 0.07475518748998966,
+            "win_rate": 0.36363636363636365,
+            "max_drawdown": 0.08831829926470719,
+            "status": "VALIDATED"
+          }
+        ],
+        "n_validated": 3,
+        "validated_nets": [
+          0.20374351129889767,
+          0.07291085998103286,
+          0.07475518748998966
+        ],
+        "stable_positive": true,
+        "note": "各折 OOS 净收益均为正且至少2折 VALIDATED"
+      },
+      "G3_note": "G3 为额外稳健性检验，单折为负即不通过；不作为识别必要条件，如实记录",
+      "verdict": "DETECTED",
+      "ok": true
+    },
+    "S3_spike": {
+      "ground_truth": "PARAM_SPIKE",
+      "expect": "REJECTED",
+      "G1": {
+        "gate": "GATE1_IN_SAMPLE",
+        "pass": false,
+        "best_train_net": -0.9640998733357062,
+        "n_combos": 4,
+        "n_profitable": 0,
+        "plateau_ratio": 0.0,
+        "few_trades_high_net_flag": false,
+        "note": "训练段最优净>0 且 邻近盈利占比>=阈值 且 无异常直线"
+      },
+      "G1_plateau_unit": [
+        {
+          "case": "single_point_spike",
+          "expect_pass": false,
+          "actual_pass": false,
+          "plateau_ratio": 0.25,
+          "ok": true
+        }
+      ],
+      "verdict": "REJECTED",
+      "ok": true
+    },
+    "S4_oos_dead": {
+      "ground_truth": "TRAIN_ONLY_EDGE",
+      "expect": "REJECTED_BY_OOS",
+      "G1": {
+        "gate": "GATE1_IN_SAMPLE",
+        "pass": false,
+        "best_train_net": 3.6651222041079548,
+        "n_combos": 4,
+        "n_profitable": 4,
+        "plateau_ratio": 1.0,
+        "few_trades_high_net_flag": true,
+        "note": "训练段最优净>0 且 邻近盈利占比>=阈值 且 无异常直线"
+      },
+      "G3": {
+        "gate": "GATE3_WALK_FORWARD",
+        "pass": false,
+        "folds": [
+          {
+            "fold": 0,
+            "start_ms": 1714673600001,
+            "end_ms": 1717265600001,
+            "train_n": 4,
+            "train_net": null,
+            "selected_params": null,
+            "n": 0,
+            "net": null,
+            "win_rate": null,
+            "max_drawdown": null,
+            "status": "NO_TRAIN_EDGE"
+          },
+          {
+            "fold": 1,
+            "start_ms": 1712081600001,
+            "end_ms": 1714673600001,
+            "train_n": 4,
+            "train_net": null,
+            "selected_params": null,
+            "n": 0,
+            "net": null,
+            "win_rate": null,
+            "max_drawdown": null,
+            "status": "NO_TRAIN_EDGE"
+          },
+          {
+            "fold": 2,
+            "start_ms": 1709489600001,
+            "end_ms": 1712081600001,
+            "train_n": 3,
+            "train_net": null,
+            "selected_params": null,
+            "n": 0,
+            "net": null,
+            "win_rate": null,
+            "max_drawdown": null,
+            "status": "NO_TRAIN_EDGE"
+          }
+        ],
+        "n_validated": 0,
+        "validated_nets": [],
+        "stable_positive": false,
+        "note": "各折 OOS 净收益均为正且至少2折 VALIDATED"
+      },
+      "verdict": "REJECTED_BY_OOS",
+      "ok": true
+    },
+    "S5_lookahead": {
+      "ground_truth": "LOOKAHEAD_BIAS",
+      "expect": "REJECTED",
+      "clean_carrier": {
+        "lookahead_detected": false,
+        "decisions_changed": 0,
+        "decisions_checked": 20,
+        "method": "future-data scramble: identical history, scrambled future -> decision must be unchanged",
+        "note": "SYNTHETIC detector for acceptance only"
+      },
+      "peek_strategy": {
+        "lookahead_detected": true,
+        "decisions_changed": 10,
+        "decisions_checked": 20,
+        "method": "future-data scramble: identical history, scrambled future -> decision must be unchanged",
+        "note": "SYNTHETIC detector for acceptance only"
+      },
+      "verdict": "REJECTED",
+      "ok": true
+    }
+  },
+  "layer_C_formal_cscv_dsr": {
+    "pbo": {
+      "pbo": 0.5285714285714286,
+      "method": "CSCV_Bailey_LopezDePrado",
+      "n_strategies": 4,
+      "T": 1200,
+      "S": 8,
+      "n_splits": 70,
+      "top_k": 2,
+      "mean_oos_rank_percentile": 0.5857142857142857,
+      "tail_discarded": 0,
+      "note": "正式组合交叉对称验证；IS/OOS 块对称、每组合都在两段各出现一次"
+    },
+    "dsr": {
+      "dsr": 1.0,
+      "sr_observed": 5.296971422702464,
+      "sr0_expected_max": 1.2175324801082388,
+      "n_trials": 4,
+      "T": 1200,
+      "skew": 0.0,
+      "kurt": 3.0,
+      "sr_variance": 1.339146921637937,
+      "pass_dsr": true,
+      "method": "Deflated_Sharpe_Bailey_LopezDePrado",
+      "note": "pass_dsr 阈值 0.95 为本次验收预注册的判定线（非运行期可改）"
+    },
+    "note": "CSCV-PBO 与 DSR 为正式实现；在稳定优势合成样本上演示，非真实策略结果"
+  },
+  "summary": {
+    "five_samples_all_ok": true,
+    "g1_plateau_unit_all_ok": true,
+    "core_algorithm_audit_ok": true,
+    "known_defects_recorded": 3,
+    "verdict": "PASS_WITH_RECORDED_DEFECTS",
+    "honest_note": "PASS 仅表示门禁按预注册规则对合成样本做出正确方向判定；不代表发现盈利策略，不代表真实数据可存活。"
+  }
+}

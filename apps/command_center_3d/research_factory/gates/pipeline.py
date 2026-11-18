@@ -26,6 +26,8 @@ GATE2_P_MAX = 0.05
 GATE4_P_MAX_1Y = 0.05
 GATE4_P_MAX_2Y = 0.01
 PLATEAU_MIN_RATIO = 0.5  # 最优参数邻域中盈利组合占比下限
+# P0-1 新增：DSR 判定线（原实现只声明未实现）。这是"新增约束"，不是放宽门槛。
+DSR_MIN = 0.95
 
 GATE_RULES = {
     "MIN_SAMPLE_COUNT": MIN_SAMPLE_COUNT,
@@ -36,7 +38,13 @@ GATE_RULES = {
     "GATE4_P_MAX_1Y": GATE4_P_MAX_1Y,
     "GATE4_P_MAX_2Y": GATE4_P_MAX_2Y,
     "PLATEAU_MIN_RATIO": PLATEAU_MIN_RATIO,
+    "DSR_MIN": DSR_MIN,
     "mutable_at_runtime": False,
+    "fix_history": {
+        "G4": "ASYMMETRY_FIXED: real/perm 同走 _train_select_oos_net",
+        "PBO": "SIMPLIFIED_TO_CSCV: 接入正式组合交叉对称验证",
+        "DSR": "IMPLEMENTED: 原只注释声明，现由 finalize_metrics 正式计算",
+    },
 }
 
 
@@ -152,32 +160,52 @@ def gate3_walk_forward(engine, strat_cls, grid, bars, fng, folds=3, oos_days=30,
     }
 
 
-def gate4_forward_permutation(engine, strat_cls, grid, bars, fng, n_perm=200,
-                              block=24, seed=20261118, allow_short=True):
-    """对 OOS 段做块置换，重跑整条 train->select->OOS 流程，算前推 p 值。"""
-    split = int(len(bars) * 0.72)
-    train_bars, oos_bars = bars[:split], bars[split:]
-    real_ctx = engine.build_context(bars, fng)
-    real_best, _, _, _ = _grid_best(engine, strat_cls, grid, real_ctx, split, allow_short)
-    if real_best is None:
-        return {"gate": "GATE4_FORWARD_PERM", "pass": False, "reason": "NO_RESULT"}
-    # 真实 OOS 用最优参数
+def _train_select_oos_net(engine, strat_cls, grid, ctx, split_idx, allow_short=True):
+    """对称选择流程：只在训练段选最优参数，再返回该参数的 OOS 净收益。
+
+    这是 G4 修复的核心原语：真实数据与每条置换假数据都必须调用它，
+    保证"选择发生在训练段、验证发生在 OOS"在两边完全一致。
+    返回 (oos_net, best_params, best_train_net)。
+    """
     import itertools
     keys = list(grid.keys())
     allr = []
     for combo in itertools.product(*grid.values()):
         p = dict(zip(keys, combo))
-        r = engine.run(strat_cls, p, real_ctx, split, allow_short=allow_short)
+        r = engine.run(strat_cls, p, ctx, split_idx, allow_short=allow_short)
         ins = r.get("insample", {})
-        allr.append((ins.get("net") or 0.0, p, r))
-    _, best_params, real_oos = max(allr, key=lambda x: x[0])
-    real_oos_net = (real_oos.get("oos", {}).get("net") or 0.0)
+        allr.append((ins.get("net") if ins.get("net") is not None else -1e18, p, r))
+    if not allr:
+        return 0.0, None, None
+    # 选择只依据训练段净收益；OOS 不参与选参
+    best_train, best_params, best_r = max(allr, key=lambda x: x[0])
+    oos_net = (best_r.get("oos", {}).get("net") or 0.0)
+    return oos_net, best_params, best_train
+
+
+def gate4_forward_permutation(engine, strat_cls, grid, bars, fng, n_perm=200,
+                              block=24, seed=20261118, allow_short=True):
+    """对 OOS 段做块置换，重跑整条 train->select->OOS 流程，算前推 p 值。
+
+    【P0-1 缺陷修复 G4-ASYM】原实现不对称：真实取"训练最优参数的 OOS"，
+    假数据取"整个网格 OOS 最大值"，抬高假基准 -> p 偏大 -> 假阴性。
+    修复：真实与每条假数据都走 _train_select_oos_net（同一选择流程）。
+    不改冻结引擎、不降门槛（p_max 阈值不变）。
+    """
+    split = int(len(bars) * 0.72)
+    train_bars, oos_bars = bars[:split], bars[split:]
+    real_ctx = engine.build_context(bars, fng)
+    real_oos_net, best_params, best_train_net = _train_select_oos_net(
+        engine, strat_cls, grid, real_ctx, split, allow_short)
+    if best_params is None:
+        return {"gate": "GATE4_FORWARD_PERM", "pass": False, "reason": "NO_RESULT"}
 
     rng = random.Random(seed + 1)
-    oos_rets = []
     cl = [b["c"] for b in oos_bars]
-    oos_rets = [cl[i] / cl[i - 1] - 1.0 for i in range(1, len(cl))]
-    ge = 0; cnt = 0; fake_nets = []
+    oos_rets = [cl[i] / cl[i - 1] - 1.0 for i in range(1, len(cl))] if len(cl) > 1 else []
+    ge = 0
+    cnt = 0
+    fake_nets = []
     for _ in range(int(n_perm)):
         fr = []
         while len(fr) < len(oos_rets):
@@ -185,22 +213,20 @@ def gate4_forward_permutation(engine, strat_cls, grid, bars, fng, n_perm=200,
             fr.extend(oos_rets[s:s + block])
         fr = fr[:len(oos_rets)]
         fc = [oos_bars[0]["c"]]
-        for r in fr:
-            fc.append(fc[-1] * (1 + r))
+        for rr in fr:
+            fc.append(fc[-1] * (1 + rr))
         fb = []
         for j, b in enumerate(oos_bars):
-            nb = dict(b); ratio = fc[j] / b["c"]
+            nb = dict(b)
+            ratio = fc[j] / b["c"]
             nb.update(o=(b["o"] * ratio), h=(b["h"] * ratio), l=(b["l"] * ratio), c=fc[j])
             fb.append(nb)
         full = train_bars + fb
         fctx = engine.build_context(full, fng)
-        oos_nets = []
-        for combo in itertools.product(*grid.values()):
-            p = dict(zip(keys, combo))
-            r = engine.run(strat_cls, p, fctx, split, allow_short=allow_short)
-            oos_nets.append(r.get("oos", {}).get("net") or 0.0)
-        fn = max(oos_nets) if oos_nets else 0.0
-        fake_nets.append(fn); cnt += 1
+        # 假数据走与真实完全相同的选择流程（对称）
+        fn, _, _ = _train_select_oos_net(engine, strat_cls, grid, fctx, split, allow_short)
+        fake_nets.append(fn)
+        cnt += 1
         if fn >= real_oos_net:
             ge += 1
     p = (ge + 1) / (cnt + 1)
@@ -210,30 +236,114 @@ def gate4_forward_permutation(engine, strat_cls, grid, bars, fng, n_perm=200,
         "gate": "GATE4_FORWARD_PERM", "pass": p < pmax,
         "n_perm": int(n_perm), "block": block, "p_value": p, "p_max": pmax,
         "real_oos_net": real_oos_net, "best_params": best_params,
+        "best_train_net": best_train_net,
+        "selection_symmetry": "real_and_perm_both_use_train_select_oos_net (FIXED)",
+        "fake_oos_net_mean": (sum(fake_nets) / len(fake_nets)) if fake_nets else None,
         "span_days": span_days, "full_run": int(n_perm) >= 1000,
         "note": "PILOT_REDUCED" if int(n_perm) < 1000 else "full",
     }
 
 
-def pbo(engine, strat_cls, grid, bars, fng, split=0.72, n_boot=50, seed=20261118, allow_short=True):
-    """PBO: 训练集最优参数在 OOS 的相对排名分布，P(最训练优者OOS排名<中位)。"""
+def pbo(engine, strat_cls, grid, bars, fng, split=0.72, n_boot=50, seed=20261118,
+        allow_short=True, S=8, use_cscv=True):
+    """PBO: 过拟合概率。
+
+    【P0-1 缺陷修复 PBO-SIMPLIFIED】原实现是单一 72/28 split 的简化 PBO。
+    修复：默认接入正式组合交叉对称验证 CSCV（Bailey & López de Prado），
+    来自 gates/cscv_dsr.py（已通过独立 known-answer 数学验证）。
+    保留 use_cscv=False 可回退旧算法用于对照；不改门槛 PBO_MAX。
+    """
+    import itertools
     idx = int(len(bars) * split)
     ctx = engine.build_context(bars, fng)
-    import itertools
     keys = list(grid.keys())
-    recs = []
-    for combo in itertools.product(*grid.values()):
+    combos = list(itertools.product(*grid.values()))
+
+    if not use_cscv:
+        recs = []
+        for combo in combos:
+            p = dict(zip(keys, combo))
+            r = engine.run(strat_cls, p, ctx, idx, allow_short=allow_short)
+            ins = r.get("insample", {}) or {}
+            oos = r.get("oos", {}) or {}
+            recs.append({"p": p, "ins": ins.get("net") or 0.0,
+                         "oos": oos.get("net") if oos.get("net") is not None else -1e9})
+        if len(recs) < 2:
+            return {"pbo": None, "note": "INSUFFICIENT_COMBOS"}
+        best_train = max(recs, key=lambda r: r["ins"])
+        oos_sorted = sorted(r["oos"] for r in recs)
+        rank = sum(1 for v in oos_sorted if v < best_train["oos"]) / (len(oos_sorted) - 1)
+        return {"pbo": 1.0 - rank, "best_train_params": best_train["p"],
+                "oos_rank_percentile": rank, "n_combos": len(recs),
+                "method": "single_split_legacy", "note": "对照用旧算法，非完整门"}
+
+    # 正式 CSCV：为每个参数组合构造逐 bar 收益序列（按持仓区间分摊交易收益）
+    from cscv_dsr import pbo_cscv
+    matrix = []
+    for combo in combos:
         p = dict(zip(keys, combo))
         r = engine.run(strat_cls, p, ctx, idx, allow_short=allow_short)
-        ins = r.get("insample", {}) or {}
-        oos = r.get("oos", {}) or {}
-        recs.append({"p": p, "ins": ins.get("net") or 0.0,
-                     "oos": oos.get("net") if oos.get("net") is not None else -1e9})
-    if len(recs) < 2:
-        return {"pbo": None, "note": "INSUFFICIENT_COMBOS"}
-    best_train = max(recs, key=lambda r: r["ins"])
-    oos_sorted = sorted(r["oos"] for r in recs)
-    rank = sum(1 for v in oos_sorted if v < best_train["oos"]) / (len(oos_sorted) - 1)
-    return {"pbo": 1.0 - rank, "best_train_params": best_train["p"],
-            "oos_rank_percentile": rank, "n_combos": len(recs),
-            "note": "PBO=1-OOS_rank; 高PBO表示选择过程过拟合"}
+        per_bar = [0.0] * len(bars)
+        for t in r.get("trades", []):
+            ei = int(t.get("entry_i", 0)); xi = int(t.get("exit_i", 0))
+            ret = float(t.get("ret", 0.0))
+            span = max(1, xi - ei)
+            for j in range(ei, min(xi, len(bars))):
+                per_bar[j] += ret / span
+        matrix.append(per_bar)
+    result = pbo_cscv(matrix, S=S)
+    result["n_combos"] = len(combos)
+    result["grid_keys"] = keys
+    result["note_in_run"] = ("PBO 已修复为正式 CSCV；阈值 PBO_MAX 未改。"
+                             "逐bar收益由交易级收益按持仓区间分摊，为 CSCV 近似输入。")
+    return result
+
+
+def finalize_metrics(engine, strat_cls, grid, bars, fng, split=0.72,
+                     allow_short=True, S=8):
+    """【P0-1 缺陷修复 DSR-MISSING】把 Deflated Sharpe Ratio 正式纳入判定。
+
+    原 pipeline 顶部注释声明 DSR 但从未实现；这里给出唯一入口：
+      - 计算每个参数组合的逐bar收益 -> Sharpe；
+      - 取观测最大 Sharpe 与 N 次试验下的预期最大 SR0；
+      - 调用 cscv_dsr.deflated_sharpe_ratio 得 dsr；
+      - pass_dsr = dsr >= DSR_MIN（0.95，新增约束，不放宽其它门）。
+
+    不改冻结引擎、不改 GATE_RULES 既有阈值。返回 dict 含 dsr 与 pass_dsr。
+    """
+    import itertools
+    from cscv_dsr import pbo_cscv, deflated_sharpe_ratio, sharpe
+
+    idx = int(len(bars) * split)
+    ctx = engine.build_context(bars, fng)
+    keys = list(grid.keys())
+    combos = list(itertools.product(*grid.values()))
+    matrix = []
+    for combo in combos:
+        p = dict(zip(keys, combo))
+        r = engine.run(strat_cls, p, ctx, idx, allow_short=allow_short)
+        per_bar = [0.0] * len(bars)
+        for t in r.get("trades", []):
+            ei = int(t.get("entry_i", 0)); xi = int(t.get("exit_i", 0))
+            ret = float(t.get("ret", 0.0))
+            span = max(1, xi - ei)
+            for j in range(ei, min(xi, len(bars))):
+                per_bar[j] += ret / span
+        matrix.append(per_bar)
+
+    srs = [sharpe(m) for m in matrix]
+    if not srs:
+        return {"dsr": None, "pass_dsr": False, "reason": "NO_COMBOS"}
+    best_sr = max(srs)
+    mean_sr = sum(srs) / len(srs)
+    sr_var = sum((s - mean_sr) ** 2 for s in srs) / len(srs)
+    if sr_var <= 0:
+        sr_var = 1.0  # Bailey 建议未知时保守取 1
+    dsr = deflated_sharpe_ratio(best_sr, n_trials=len(combos), T=len(bars),
+                                sr_variance=sr_var)
+    dsr["pass_dsr"] = bool((dsr.get("dsr") or 0.0) >= DSR_MIN)
+    dsr["dsr_min"] = DSR_MIN
+    dsr["n_trials"] = len(combos)
+    dsr["method_note"] = ("DSR 已实现；逐bar收益为交易级按持仓区间分摊的近似输入。"
+                          "SYNTHETIC 自检已验证方向，真实数据结论仍受统计功效限制。")
+    return dsr

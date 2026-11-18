@@ -1,0 +1,223 @@
+{
+  "generated_utc": "2026-11-18T13:32:06.519139+00:00",
+  "config": {
+    "perm": 1000,
+    "wf_folds": 3,
+    "symbols": [
+      "BTCUSDT",
+      "ETHUSDT"
+    ],
+    "allow_short": false,
+    "gate_rules": {
+      "MIN_SAMPLE_COUNT": 100,
+      "MIN_OOS_TRADES": 30,
+      "MAX_DRAWDOWN": 0.2,
+      "PBO_MAX": 0.5,
+      "GATE2_P_MAX": 0.05,
+      "GATE4_P_MAX_1Y": 0.05,
+      "GATE4_P_MAX_2Y": 0.01,
+      "PLATEAU_MIN_RATIO": 0.5,
+      "mutable_at_runtime": false
+    },
+    "budget": {
+      "max_ai_calls": 0,
+      "max_cost_usd": 0.0,
+      "calls": 0,
+      "cost_usd": 0.0,
+      "note": "REAL_CALLS_NOT_ENABLED_FOR_THIS_RUN (0 calls; credential presence is separate)"
+    }
+  },
+  "experiments": [
+    {
+      "exp_id": "exp_a4585fd026c970df",
+      "strategy": "M1_TREND_FOLLOW",
+      "symbol": "BTCUSDT",
+      "hypothesis": "",
+      "params": {
+        "fast": 30,
+        "slow": 150
+      },
+      "G1": {
+        "gate": "GATE1_IN_SAMPLE",
+        "pass": false,
+        "best_train_net": -0.04650074421724448,
+        "n_combos": 6,
+        "n_profitable": 0,
+        "plateau_ratio": 0.0,
+        "few_trades_high_net_flag": false,
+        "note": "训练段最优净>0 且 邻近盈利占比>=阈值 且 无异常直线"
+      },
+      "verdict": "REJECTED",
+      "reject_at": "G1"
+    },
+    {
+      "exp_id": "exp_9c639e937c5af937",
+      "strategy": "M2_VOL_BREAKOUT",
+      "symbol": "BTCUSDT",
+      "hypothesis": "",
+      "params": {
+        "lookback": 15,
+        "atr_pct": 0.4
+      },
+      "G1": {
+        "gate": "GATE1_IN_SAMPLE",
+        "pass": false,
+        "best_train_net": -0.353155586010926,
+        "n_combos": 6,
+        "n_profitable": 0,
+        "plateau_ratio": 0.0,
+        "few_trades_high_net_flag": false,
+        "note": "训练段最优净>0 且 邻近盈利占比>=阈值 且 无异常直线"
+      },
+      "verdict": "REJECTED",
+      "reject_at": "G1"
+    },
+    {
+      "exp_id": "exp_1d813e872a9b1230",
+      "strategy": "M3_REGIME_RSI",
+      "symbol": "BTCUSDT",
+      "hypothesis": "",
+      "params": {
+        "rsi_entry": 30,
+        "lookback": 80
+      },
+      "G1": {
+        "gate": "GATE1_IN_SAMPLE",
+        "pass": false,
+        "best_train_net": 0.015846694796062044,
+        "n_combos": 6,
+        "n_profitable": 1,
+        "plateau_ratio": 0.16666666666666666,
+        "few_trades_high_net_flag": true,
+        "note": "训练段最优净>0 且 邻近盈利占比>=阈值 且 无异常直线"
+      },
+      "verdict": "REJECTED",
+      "reject_at": "G1"
+    },
+    {
+      "exp_id": "exp_463c3052f54a8467",
+      "strategy": "M4_REL_STRENGTH",
+      "symbol": "BTCUSDT",
+      "hypothesis": "",
+      "params": {
+        "window": 48,
+        "threshold": 0.0
+      },
+      "G1": {
+        "gate": "GATE1_IN_SAMPLE",
+        "pass": false,
+        "best_train_net": -0.1540027323418075,
+        "n_combos": 6,
+        "n_profitable": 0,
+        "plateau_ratio": 0.0,
+        "few_trades_high_net_flag": false,
+        "note": "训练段最优净>0 且 邻近盈利占比>=阈值 且 无异常直线"
+      },
+      "verdict": "REJECTED",
+      "reject_at": "G1"
+    },
+    {
+      "exp_id": "exp_394e6a0828eeb02b",
+      "strategy": "M1_TREND_FOLLOW",
+      "symbol": "ETHUSDT",
+      "hypothesis": "",
+      "params": {
+        "fast": 30,
+        "slow": 150
+      },
+      "G1": {
+        "gate": "GATE1_IN_SAMPLE",
+        "pass": false,
+        "best_train_net": -0.1355769159408874,
+        "n_combos": 6,
+        "n_profitable": 0,
+        "plateau_ratio": 0.0,
+        "few_trades_high_net_flag": false,
+        "note": "训练段最优净>0 且 邻近盈利占比>=阈值 且 无异常直线"
+      },
+      "verdict": "REJECTED",
+      "reject_at": "G1"
+    },
+    {
+      "exp_id": "exp_d469b8d14f8122ba",
+      "strategy": "M2_VOL_BREAKOUT",
+      "symbol": "ETHUSDT",
+      "hypothesis": "",
+      "params": {
+        "lookback": 15,
+        "atr_pct": 0.4
+      },
+      "G1": {
+        "gate": "GATE1_IN_SAMPLE",
+        "pass": false,
+        "best_train_net": -0.3531555860109261,
+        "n_combos": 6,
+        "n_profitable": 0,
+        "plateau_ratio": 0.0,
+        "few_trades_high_net_flag": false,
+        "note": "训练段最优净>0 且 邻近盈利占比>=阈值 且 无异常直线"
+      },
+      "verdict": "REJECTED",
+      "reject_at": "G1"
+    },
+    {
+      "exp_id": "exp_9f5c212cdd256141",
+      "strategy": "M3_REGIME_RSI",
+      "symbol": "ETHUSDT",
+      "hypothesis": "",
+      "params": {
+        "rsi_entry": 30,
+        "lookback": 80
+      },
+      "G1": {
+        "gate": "GATE1_IN_SAMPLE",
+        "pass": false,
+        "best_train_net": 0.027435875423128753,
+        "n_combos": 6,
+        "n_profitable": 1,
+        "plateau_ratio": 0.16666666666666666,
+        "few_trades_high_net_flag": true,
+        "note": "训练段最优净>0 且 邻近盈利占比>=阈值 且 无异常直线"
+      },
+      "verdict": "REJECTED",
+      "reject_at": "G1"
+    },
+    {
+      "exp_id": "exp_17d8427a146d5eca",
+      "strategy": "M4_REL_STRENGTH",
+      "symbol": "ETHUSDT",
+      "hypothesis": "",
+      "params": {
+        "window": 48,
+        "threshold": 0.0
+      },
+      "G1": {
+        "gate": "GATE1_IN_SAMPLE",
+        "pass": false,
+        "best_train_net": -0.21943612140643076,
+        "n_combos": 6,
+        "n_profitable": 0,
+        "plateau_ratio": 0.0,
+        "few_trades_high_net_flag": false,
+        "note": "训练段最优净>0 且 邻近盈利占比>=阈值 且 无异常直线"
+      },
+      "verdict": "REJECTED",
+      "reject_at": "G1"
+    }
+  ],
+  "summary": {
+    "total_experiments": 8,
+    "survivors": 0,
+    "rejected": 8,
+    "reject_breakdown": {
+      "G1": 8,
+      "G2": 0,
+      "G3": 0,
+      "G4": 0
+    },
+    "verdict": "NO_SURVIVOR",
+    "ai_real_calls": 0,
+    "ai_real_cost_usd": 0.0,
+    "note": "NO_SURVIVOR = 全部策略被淘汰，属成功的研究运行，不得降门槛凑存活"
+  }
+}

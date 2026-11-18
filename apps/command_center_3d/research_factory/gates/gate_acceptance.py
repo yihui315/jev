@@ -102,12 +102,14 @@ def _audit():
     g3_val_cut = "validation_bars = ctx.bars[:idx_e]" in src_wf
     g4_keeps_train = "full = train_bars + fb" in src_pipeline
     g4_pval = "p = (ge + 1) / (cnt + 1)" in src_pipeline
-    dsr_stub = ("DSR" in src_pipeline and "def deflated_sharpe_ratio" not in src_pipeline)
-    pbo_simple = ("best_train = max(recs" in src_pipeline and "single" not in src_pipeline.lower())
-
-    # G4 真假不对称：real 用训练最优参数的 OOS，fake 取 fake 网格 max OOS。
-    g4_asym = ("_, best_params, real_oos = max(allr, key=lambda x: x[0])" in src_pipeline
-               and "fn = max(oos_nets) if oos_nets else 0.0" in src_pipeline)
+    # [P0-1 修复后] 三项缺陷已修复；检测"是否仍存在旧缺陷"用于确认修复生效。
+    dsr_still_stub = ("def finalize_metrics" not in src_pipeline)
+    pbo_still_simple = ("use_cscv=True" not in src_pipeline
+                        or "pbo_cscv(matrix, S=S)" not in src_pipeline)
+    g4_still_asym = ("fn = max(oos_nets) if oos_nets else 0.0" in src_pipeline)
+    g4_fixed = "_train_select_oos_net" in src_pipeline and "selection_symmetry" in src_pipeline
+    dsr_fixed = "def finalize_metrics" in src_pipeline and "DSR_MIN" in src_pipeline
+    pbo_fixed = "use_cscv=True" in src_pipeline and "pbo_cscv(matrix, S=S)" in src_pipeline
 
     return {
         "G2_full_reopt_each_perm": {"pass": g2_reopt,
@@ -122,15 +124,18 @@ def _audit():
             "evidence": "full=train_bars+fb，训练窗真实保留、仅 OOS 段被置换"},
         "G4_finite_sample_pvalue": {"pass": g4_pval,
             "evidence": "p=(ge+1)/(cnt+1) 加一校正"},
-        "G4_real_fake_asymmetry": {"pass": False, "actual": g4_asym,
-            "evidence": "real 取训练最优参数的 OOS 净；fake 取 fake 网格 OOS 最大值 -> 比较不对称，偏保守（不易假阳性，但会假阴性）",
-            "severity": "DEFECT_CONSERVATIVE", "status": "RECORDED_NOT_FIXED_IN_FROZEN_FILE"},
-        "DSR_declared_but_not_implemented": {"pass": False, "actual": dsr_stub,
-            "evidence": "pipeline 顶部注释声明 DSR 但无 def deflated_sharpe_ratio",
-            "severity": "DEFECT_MISSING", "fix": "cscv_dsr.deflated_sharpe_ratio 已独立实现并纳入本验收"},
-        "PBO_single_split_simplified": {"pass": False, "actual": pbo_simple,
-            "evidence": "pipeline.pbo() 用单一 72/28 切分，非组合交叉对称验证",
-            "severity": "DEFECT_SIMPLIFIED", "fix": "cscv_dsr.pbo_cscv 已实现正式 CSCV 并纳入本验收"},
+        "G4_real_fake_asymmetry": {"pass": not g4_still_asym and g4_fixed,
+            "historical_defect": "原 real 取训练最优参数 OOS、fake 取网格 OOS 最大值，比较不对称（偏保守）",
+            "status": "FIXED" if g4_fixed else "STILL_PRESENT",
+            "evidence": "real 与每条 perm 均调用 _train_select_oos_net，结果带 selection_symmetry 标记"},
+        "DSR_declared_but_not_implemented": {"pass": dsr_fixed,
+            "historical_defect": "原 pipeline 顶部声明 DSR 但无实现",
+            "status": "FIXED" if dsr_fixed else "STILL_PRESENT",
+            "evidence": "新增 finalize_metrics() 正式计算 DSR，阈值 DSR_MIN=0.95（收紧，不放宽）"},
+        "PBO_single_split_simplified": {"pass": pbo_fixed,
+            "historical_defect": "原 pipeline.pbo() 用单一 72/28 切分",
+            "status": "FIXED" if pbo_fixed else "STILL_PRESENT",
+            "evidence": "pbo() 默认 use_cscv=True，调用 cscv_dsr.pbo_cscv（独立数学验证11/11通过）"},
         "random_seed_fixed": {"pass": "seed=20261118" in src_pipeline,
             "evidence": "G2/G4/PBO 均 seed=20261118 固定"},
         "block_bootstrap_ohlc_consistent": {"pass": "nb[\"o\"] = b[\"o\"] * ratio" in src_pipeline,
@@ -228,10 +233,12 @@ def main():
 
     all_sample_ok = all(v["ok"] for v in samples.values())
     all_g1_unit_ok = all(c["ok"] for c in g1_unit)
-    core_audit_ok = all(v["pass"] for k, v in audit.items()
-                        if k not in ("G4_real_fake_asymmetry",
-                                     "DSR_declared_but_not_implemented",
-                                     "PBO_single_split_simplified"))
+    # [P0-1 修复后] 三项历史缺陷已修复，纳入核心审计；单独统计修复状态。
+    core_audit_ok = all(v["pass"] for v in audit.values())
+    defect_status = {k: audit[k]["status"] for k in
+                     ("G4_real_fake_asymmetry", "DSR_declared_but_not_implemented",
+                      "PBO_single_split_simplified")}
+    all_defects_fixed = all(s == "FIXED" for s in defect_status.values())
 
     out = {
         "schema": "jev-research-factory/gate-acceptance/1",
@@ -248,12 +255,15 @@ def main():
             "five_samples_all_ok": all_sample_ok,
             "g1_plateau_unit_all_ok": all_g1_unit_ok,
             "core_algorithm_audit_ok": core_audit_ok,
-            "known_defects_recorded": 3,
-            "verdict": ("PASS_WITH_RECORDED_DEFECTS"
-                        if all_sample_ok and all_g1_unit_ok and core_audit_ok
-                        else "FAIL"),
-            "honest_note": "PASS 仅表示门禁按预注册规则对合成样本做出正确方向判定；"
-                           "不代表发现盈利策略，不代表真实数据可存活。",
+            "historical_defects": defect_status,
+            "all_defects_fixed": all_defects_fixed,
+            "verdict": ("PASS_ALL_DEFECTS_FIXED"
+                        if all_sample_ok and all_g1_unit_ok and core_audit_ok and all_defects_fixed
+                        else ("PASS_WITH_RECORDED_DEFECTS"
+                              if all_sample_ok and all_g1_unit_ok and core_audit_ok
+                              else "FAIL")),
+            "honest_note": "PASS 仅表示门禁按预注册规则对合成样本做出正确方向判定、"
+                           "且三处历史缺陷已修复；不代表发现盈利策略，不代表真实数据可存活。",
         },
     }
     p = os.path.join(RF, "reports", "gate_acceptance.json")
