@@ -1,0 +1,12 @@
+# vendor 冻结引擎副本：从 nr-trusted 现场 vendor 化，不入库（避免 CRLF 转换破坏 SHA 锚点）
+vendor/
+# 运行时可变证据：本地留存，不入库（保留可复现脚本即可重建）
+ledger/*.sqlite
+ledger/*.sqlite-wal
+ledger/*.sqlite-shm
+ledger/evidence.jsonl
+data/*.json
+reports/*.json
+reports/DAILY_REPORT.md
+__pycache__/
+*.pyc
