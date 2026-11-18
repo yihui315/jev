@@ -15,6 +15,8 @@
 | 三处历史缺陷 | **全部 FIXED** | G4 对称 / PBO 正式 CSCV / DSR 实现，修复前证据已备份 |
 | 两处 MEDIUM 闭环 | **全部 FIXED（独立复核）** | DSR 喂实际矩（统计复核 GO）、max_tokens 费用脱钩（安全复核 GO WITH CONDITIONS 且两项条件非阻塞），见 `INDEPENDENT_VERIFICATION.md` |
 | 独立验收 | **统计 GO / 安全 GO WITH CONDITIONS** | 两名 fresh-eyes verifier 各自 7 段 handoff，owner 与 blocker 保留，未平均化 |
+| daemon 机制级实测 | **9/9 PASS（机制级）** | 单实例去重 / Kill Switch 优雅退出 / 重试熔断 / checkpoint 幂等 / 日报触发逻辑；非系统级，三项仍 BLOCKED |
+| 记账一致性 LOW polish | **FIXED** | `consume` 记缩放 est 与 `allow` 同口径，`cost_basis=ESTIMATED_NOT_METERED` |
 | P0-2 真实 Provider | **PASS** | 1 次真实 MiniMax M3 调用：`model_returned=MiniMax-M3`、`text_len=14`、探针标记命中、228 tokens；`reports/provider_real_call.json` |
 | P0-3 Windows 24h 守护 | **BLOCKED_BY_ENV_SECURITY（代码就绪）** | daemon 自检 PASS、前台单轮 exit=0；注册被 Medium integrity + `schtasks.exe` 黑名单阻断，`TASK_NOT_REGISTERED` |
 | P0-4 端到端 | **PARTIAL（AI 假设线上未复验）** | AI=0 版仍 `NO_SURVIVOR` 8/8；P0-2 真实调用 PASS；假设正文空根因已修复且离线 11/11 PASS，但按"不再扩大付费调用"未做线上复验 |
@@ -73,6 +75,7 @@
 | 门禁修复验证 | `gates/verify_gate_fixes.py` | exit=0, 全部 PASS |
 | Provider 零调用闸门 | `gates/verify_ai_zero_call.py` | exit=0, 零调用零花费 |
 | AI 修复离线验证 | `gates/verify_ai_researcher_offline.py` | exit=0, 11/11 PASS, 零付费调用 |
+| daemon 机制实测 | `gates/verify_daemon_mechanisms.py` | exit=0, 9/9 PASS, 隔离临时目录/零付费/零系统任务 |
 | 完整 Pilot | `run_pilot.py --perm 1000 --wf-folds 3` | NO_SURVIVOR, 8/8, AI=0 |
 
 ---
@@ -90,6 +93,8 @@
 
 - `supervisor/daemon.py`：单实例锁去重、Kill Switch、checkpoint 恢复、有限重试熔断、北京时间 08:00 日报、append-only 日志；自检 PASS；AST 静态确认无系统任务注册调用。
 - 前台单轮试运行 exit=0：`LOCK_ACQUIRED → CYCLE_START → PILOT_DONE(NO_SURVIVOR) → REPORT_SHA → LOCK_RELEASED`，`daemon_status.json` status=HEALTHY。
+- **机制级实测 9/9 PASS**（`gates/verify_daemon_mechanisms.py`，隔离到 tempfile、mock 掉 pilot、零付费/零系统任务）：单实例锁并发去重、释放后可重入、Kill Switch 优雅退出且 checkpoint 不丢（cycle=1）、连续失败 4 次熔断、checkpoint 幂等（同 sha）、同日不重复日报、未到 08:00 保守返回 False。证据 `reports/daemon_mechanism_verification.json`。
+- 实测中发现并记录一个 Python 陷阱：`kill_requested(path=KILL)` 的默认参数在 import 时绑定真实路径，运行期重定向 `D.KILL` 不会改变其默认检查路径（首版测试因此 10 轮未退出，已改用原函数+显式传隔离路径修正）。生产环境因路径固定不受影响，属 informational。
 - 用户已授权注册，但两条路径均被环境安全边界阻断：PowerShell `Register-ScheduledTask` 返回 `HRESULT 0x80070005`（进程为 Medium integrity，`IsInAdminRole=False`）；`schtasks.exe` 在 Program Blacklist，且明确"不可从当前命令批准或绕过"。**未绕过，任务未注册**（`TASK_NOT_REGISTERED`）。详见 `TASK_SCHEDULER_REGISTRATION_ATTEMPT.md`。
 - 五项无人值守验证（关 WorkBuddy / 重启恢复 / 网络恢复 / 去重 / 08:00 日报）当前全部 **BLOCKED / 无系统级证据**；去重仅由单实例锁静态保证，不得用代码就绪替代实测。
 
@@ -132,10 +137,11 @@
 3. P0-4 线上复验 —— **有意不做**：按"不再扩大付费调用"边界，仅完成离线 11/11 PASS。
    若要求线上复验，需新的明确付费授权。
 4. push / merge / deploy —— 始终禁止，本轮未执行。
-5. **LOW polish（非阻塞，不阻止交付）**：`budget_guard.allow()` 用缩放后的 est（如 0.08），
-   但 `consume()` 仍记固定 `$0.01`，下游按 `ai_real_cost_usd` 聚合会低估成本。安全验证员
-   独立判定不构成新安全缺陷（allow 更严、方向保守、攻击面已封死）。后续建议：让 consume
-   记缩放 est，或把字段改名 `estimated_cost_usd` 并标注 ESTIMATED。
+5. ~~LOW polish：`allow` 用缩放 est、`consume` 记固定 $0.01 的记账不一致~~ —— **已修复**：
+   `consume(real_cost_usd=est)` 与 `allow` 同口径（实测 allow=consume=0.04），
+   新增 `cost_basis=ESTIMATED_NOT_METERED` 标注（WU-0003 纪律：成本是估算非计量）。
+   `ai_real_cost_usd` 字段名保留兼容，值改为缩放 est。安全验证员原判定此为非阻塞可观测性瑕疵，
+   本次按最小侵入修复，未动 clamp/est 缩放等已签字逻辑。
 
 ---
 
@@ -148,8 +154,8 @@
 | Security blockers = 0 | ✅ 无 blocker/high；2 LOW 非阻塞已登记 |
 | Rollback verified | ✅ pre_fix_evidence + worktree 分支可回滚 |
 | Logs contain no secrets | ✅ 独立扫描无明文密钥 |
-| Session isolation verified | ❌ **未验证**（无人值守未实测） |
-| Windows restart recovery verified | ❌ **BLOCKED**（Task Scheduler 未注册） |
+| Session isolation verified | ❌ **系统级未验证**（单实例去重/锁隔离已机制级实测 9/9，但脱离 WorkBuddy 未实测） |
+| Windows restart recovery verified | ❌ **BLOCKED**（Task Scheduler 未注册，机制代码就绪） |
 | Acceptance report generated | ✅ 本报告 + INDEPENDENT_VERIFICATION.md |
 
 **裁决：代码/统计/安全层面 = GO（可交付源码用于审计与二次开发）；24h 自主运行 = NO-GO。**

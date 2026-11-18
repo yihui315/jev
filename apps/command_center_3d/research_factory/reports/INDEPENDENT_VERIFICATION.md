@@ -78,3 +78,34 @@
 - `NO_SURVIVOR` 与矩修复无关（8 实验均止步 G1），也未降门槛凑存活。
 - "离线 11/11 PASS" ≠ 线上假设已产出；`ai_hypothesis_e2e.json` 的 `text_len=0 / E2E_AI_HYPOTHESIS_FAIL` 是真实失败记录。
 - Phase GO 综合裁决见 `P0_FINAL_DELIVERY.md`；本文件只归档各 role 的结论与出处。
+
+---
+
+## 五、签字后的增量工作（team-lead 自做，非 verifier 签字，明确标注）
+
+> 以下两项在两名 verifier 给出最终 DECISION 之后新增。按 JCC 纪律，它们**不冒充**
+> verifier 签字；均不涉及已签字的 clamp / est 缩放 / DSR 门槛逻辑。
+
+### 5.1 daemon 机制级实测（不改产品代码）
+- 新增 `gates/verify_daemon_mechanisms.py`，隔离到 tempfile、mock 掉 `run_pilot_once`、
+  `time.sleep` 置 no-op，零付费/零实盘/零系统任务。
+- **9/9 PASS**：单实例锁并发去重（second=False）、释放后可重入、Kill Switch 优雅退出
+  （pilot_calls=1）、checkpoint 不丢（cycle=1）、连续失败第 4 次熔断、checkpoint 幂等
+  （同 sha）、同日不重复日报、未到 08:00 保守 False。
+- 首版 7/9，失败项暴露 `kill_requested(path=KILL)` 默认参数 import 时绑定的 Python 陷阱
+  （重定向 `D.KILL` 无效），改用原函数+显式传隔离路径修正后 9/9；未删断言。
+- 证据 `reports/daemon_mechanism_verification.json`，内含 `still_blocked` 三项。
+- **边界**：机制级通过 ≠ 系统级无人值守。关 WorkBuddy 后运行 / 重启恢复 / 真实跨日
+  08:00 日报三项仍 BLOCKED，需系统任务托管 + 跨日实测。
+
+### 5.2 记账一致性 LOW polish（改 ai_researcher.py 记账口径，未动已签字逻辑）
+- 背景：sec-verifier 将 `allow`(est=0.08) vs `consume`(固定 0.01) 判为 LOW 非阻塞、
+  后续 polish，本轮落实。
+- `consume(real_cost_usd=est)` 与 `allow` 同口径（实测 allow=consume=0.04）；
+  新增 `cost_basis=ESTIMATED_NOT_METERED`（WU-0003）；`ai_real_cost_usd` 字段保留兼容、
+  值改为缩放 est。
+- 未动 `MAX_TOKENS_HARD_CAP=4096`、est 缩放公式、clamp 标志、任何 `BLOCKED_*`、
+  FROZEN_TOUCHLIST、DSR 门槛。全套回归 9 项 exit 0（含 offline 11/11、zero_call 零花费、
+  daemon 机制 9/9、pilot `NO_SURVIVOR`）。
+- 状态：LOW 已闭环；verifier 原 DECISION（GO / GO WITH CONDITIONS）未被推翻，本项为其
+  条件之一的落实，未新增 blocker。

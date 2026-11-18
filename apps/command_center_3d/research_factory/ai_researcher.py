@@ -222,10 +222,13 @@ def hypothesize(market_context, budget_guard, enable_real_call=False,
     usage = result.get("usage", {}) or {}
     tin = int(usage.get("prompt_tokens") or usage.get("input_tokens") or 0)
     tout = int(usage.get("completion_tokens") or usage.get("output_tokens") or 0)
+    # [LOW polish] 记账口径与 allow 对齐：consume 记缩放后的 est，而非固定
+    # real_cost_per_call_usd，避免账本低估（allow 用 0.08、consume 记 0.01 的不一致）。
+    # 该值仍是估算（非计量），按 WU-0003 纪律显式标注 cost_basis=ESTIMATED。
     rec = budget_guard.consume(
         provider=PROVIDER_ID, model=result.get("model", out["model"]),
         effort="hypothesis", tokens_in=tin, tokens_out=tout,
-        real_cost_usd=real_cost_per_call_usd, request_id=result.get("request_id"),
+        real_cost_usd=est, request_id=result.get("request_id"),
     )
     parsed = _parse_hypothesis(result.get("text", ""))
     # Fail closed：请求 200 但"可见正文"为空，绝不能记为 REAL_CALL_OK。
@@ -240,7 +243,10 @@ def hypothesize(market_context, budget_guard, enable_real_call=False,
                                  and not parsed.get("forbidden_fields_leaked")),
         "max_tokens_used": effective_max_tokens,
         "ai_real_calls": 1,
-        "ai_real_cost_usd": real_cost_per_call_usd,
+        # 字段名 ai_real_cost_usd 为历史兼容保留；其值现与 allow/consume 同口径（缩放 est）。
+        # 按 WU-0003，成本是估算非计量，显式标注，禁止下游当成计量值聚合。
+        "ai_real_cost_usd": est,
+        "cost_basis": "ESTIMATED_NOT_METERED",
         "usage": {"tokens_in": tin, "tokens_out": tout},
         "request_id": result.get("request_id"),
         "latency_ms": result.get("latency_ms"),
