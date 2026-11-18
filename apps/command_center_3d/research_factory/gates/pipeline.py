@@ -299,6 +299,27 @@ def pbo(engine, strat_cls, grid, bars, fng, split=0.72, n_boot=50, seed=20261118
     return result
 
 
+def _return_moments(xs):
+    """样本三阶/四阶中心矩 -> (skew, kurt)，定义与 cscv_dsr 文档一致。
+
+    skew = m3 / m2**1.5, kurt = m4 / m2**2（原始定义，正态=3）。
+    m2/m3/m4 为以样本均值为中心的 k 阶中心矩，除以 n（非 n-1）。
+    样本数 <3 或 m2<=0 时返回 (0.0, 3.0) 正态中性矩。
+    仅用于给 DSR 提供更真实的高阶矩输入；不改任何门槛。
+    """
+    r = [float(x) for x in xs]
+    n = len(r)
+    if n < 3:
+        return 0.0, 3.0
+    mean = sum(r) / n
+    m2 = sum((x - mean) ** 2 for x in r) / n
+    if m2 <= 0:
+        return 0.0, 3.0
+    m3 = sum((x - mean) ** 3 for x in r) / n
+    m4 = sum((x - mean) ** 4 for x in r) / n
+    return m3 / (m2 ** 1.5), m4 / (m2 ** 2)
+
+
 def finalize_metrics(engine, strat_cls, grid, bars, fng, split=0.72,
                      allow_short=True, S=8):
     """【P0-1 缺陷修复 DSR-MISSING】把 Deflated Sharpe Ratio 正式纳入判定。
@@ -339,11 +360,20 @@ def finalize_metrics(engine, strat_cls, grid, bars, fng, split=0.72,
     sr_var = sum((s - mean_sr) ** 2 for s in srs) / len(srs)
     if sr_var <= 0:
         sr_var = 1.0  # Bailey 建议未知时保守取 1
+    # [缺陷修复] 用产生 best_sr 的那个组合的逐 bar 收益估计三/四阶矩，
+    # 显式传给 DSR，替代默认的正态矩(skew=0,kurt=3)；对负偏/厚尾更严，不放宽门槛。
+    best_idx = srs.index(best_sr)
+    skew_used, kurt_used = _return_moments(matrix[best_idx])
     dsr = deflated_sharpe_ratio(best_sr, n_trials=len(combos), T=len(bars),
-                                sr_variance=sr_var)
+                                sr_variance=sr_var, skew=skew_used, kurt=kurt_used)
     dsr["pass_dsr"] = bool((dsr.get("dsr") or 0.0) >= DSR_MIN)
     dsr["dsr_min"] = DSR_MIN
     dsr["n_trials"] = len(combos)
+    dsr["skew_used"] = skew_used
+    dsr["kurt_used"] = kurt_used
+    dsr["moment_source"] = "best_sharpe_strategy_per_bar"
     dsr["method_note"] = ("DSR 已实现；逐bar收益为交易级按持仓区间分摊的近似输入。"
+                          "偏度/峰度由与 Sharpe 相同的分摊后逐 bar 收益估计，"
+                          "非精确策略日收益，方向保守（厚尾→更严）。"
                           "SYNTHETIC 自检已验证方向，真实数据结论仍受统计功效限制。")
     return dsr

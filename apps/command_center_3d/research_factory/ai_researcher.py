@@ -31,6 +31,10 @@ from jcc_core.provider_registry import ProviderRegistry     # noqa: E402
 
 DEFAULT_STORE = r"D:\jev\runtime\jcc-v1.3\providers"
 PROVIDER_ID = "minimax"
+# max_tokens 硬上限：费用记账必须与实际 token 预算同阶，防止超大预算绕过预算闸门。
+MAX_TOKENS_HARD_CAP = 4096
+# ProviderRegistry.live_call() 历史固定预算；$0.01 为当时单次成本估计，作为线性缩放基准。
+_COST_BASELINE_TOKENS = 512
 
 # AI 只能提出假设，不得触碰的冻结对象（明确列出，供审计）
 FROZEN_TOUCHLIST = [
@@ -164,7 +168,14 @@ def hypothesize(market_context, budget_guard, enable_real_call=False,
 
     budget_guard: supervisor.state.BudgetGuard 实例；必须先 allow() 通过才调用。
     返回 dict，含 ai_real_calls/usage/cost/request_id（脱敏），无明文密钥。
+
+    [缺陷修复] max_tokens 先 clamp 到 [1, MAX_TOKENS_HARD_CAP]，费用估计随有效
+    token 预算线性缩放，调用方无法用超大预算让真实费用超出记账、绕过预算闸门。
     """
+    requested_max_tokens = max_tokens
+    effective_max_tokens = max(1, min(int(max_tokens), MAX_TOKENS_HARD_CAP))
+    # 以 live_call 历史固定 512 tokens / $0.01 为基准线性缩放，确保 est 随预算单调增。
+    est = real_cost_per_call_usd * (effective_max_tokens / float(_COST_BASELINE_TOKENS))
     out = {
         "provider": PROVIDER_ID,
         "model": "MiniMax-M3",
@@ -172,7 +183,12 @@ def hypothesize(market_context, budget_guard, enable_real_call=False,
         "ai_real_cost_usd": 0.0,
         "status": None,
         "frozen_touchlist": FROZEN_TOUCHLIST,
+        "requested_max_tokens": requested_max_tokens,
+        "max_tokens_used": effective_max_tokens,
+        "est_cost_usd": est,
     }
+    if effective_max_tokens != requested_max_tokens:
+        out["max_tokens_clamped"] = True
     if not enable_real_call:
         out["status"] = "BLOCKED_REAL_CALL_NOT_ENABLED"
         return out
@@ -182,7 +198,6 @@ def hypothesize(market_context, budget_guard, enable_real_call=False,
         out["status"] = "BLOCKED_CREDENTIAL_NOT_CONFIGURED"
         return out
 
-    est = real_cost_per_call_usd
     if not budget_guard.allow(provider=PROVIDER_ID, model=out["model"],
                               effort="hypothesis", est_cost=est):
         out["status"] = "BLOCKED_BY_BUDGET_GUARD"
@@ -193,7 +208,7 @@ def hypothesize(market_context, budget_guard, enable_real_call=False,
         json.dumps(market_context, ensure_ascii=False)[:1500] + \
         "\n\n请输出研究假设 JSON："
     try:
-        result = _live_call_with_budget(reg, PROVIDER_ID, prompt, max_tokens)
+        result = _live_call_with_budget(reg, PROVIDER_ID, prompt, effective_max_tokens)
     except Exception as exc:
         out["status"] = "REAL_CALL_ERROR"
         out["error"] = type(exc).__name__ + ": " + str(exc)[:200]
@@ -223,7 +238,7 @@ def hypothesize(market_context, budget_guard, enable_real_call=False,
         "body_ok": body_ok,
         "hypothesis_ready": bool(body_ok and parsed.get("parse_ok")
                                  and not parsed.get("forbidden_fields_leaked")),
-        "max_tokens_used": max_tokens,
+        "max_tokens_used": effective_max_tokens,
         "ai_real_calls": 1,
         "ai_real_cost_usd": real_cost_per_call_usd,
         "usage": {"tokens_in": tin, "tokens_out": tout},
