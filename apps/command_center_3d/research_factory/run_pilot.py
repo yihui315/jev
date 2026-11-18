@@ -7,7 +7,8 @@ R2/R3 Pilot：端到端研究工厂一次完整循环（受控规模）
 输出： reports/research_report.json + reports/DAILY_REPORT.md
 
 硬约束：
-  - 所有数字由 Python 引擎计算；AI 零调用（本机无凭证，BudgetGuard max=0）。
+  - 所有数字由 Python 引擎计算；AI 零调用（本次未授权真实调用，BudgetGuard max=0；
+    凭据是否已配置属独立事实，见 P0-2）。
   - 允许全部淘汰：无正收益 -> NO_SURVIVOR，不降门槛。
   - 不碰实盘、不改冻结引擎、不改门禁常量。
 """
@@ -158,7 +159,8 @@ def write_daily(out, path):
           f"G4={s['reject_breakdown']['G4']}）",
           f"- 最终裁决：**{s['verdict']}**",
           f"- AI 真实调用：**{s['ai_real_calls']}**（费用 ${s['ai_real_cost_usd']:.2f}）"
-          " —— 本机无 Provider 凭证，AI 研究员未激活", "",
+          " —— 本次 Pilot 未授权真实付费调用（BudgetGuard max_calls=0，AI 研究员未启用）。"
+          "凭据已配置但未启用，详见 P0-2；研究结论全部由 Python 引擎计算。", "",
           "## 二、逐实验", "",
           "| 标的 | 策略 | 淘汰门 | G1训练净 | G2 p值 | G3折数 | G4 p值 | 结论 |",
           "|---|---|---|---|---|---|---|---|"]

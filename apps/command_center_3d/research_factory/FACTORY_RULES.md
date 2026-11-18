@@ -4,7 +4,7 @@
 > 运行期不可改；AI/研究员无权修改阈值、无权改判门结果、无权宣布自己通过。
 
 ## 职责分离（硬边界）
-- **AI 研究员**：提出假设、解释机制、规划实验。**当前未激活**（无 Provider 凭证/无本地模型，`ai_real_calls=0`）。
+- **AI 研究员**：提出假设、解释机制、规划实验。**当前未激活**：MiniMax M3 凭据已存在于主树 DPAPI store（last4=PZow，已验证可解密），适配层 `ai_researcher.py` 已接线就绪；但因无新的成本授权，真实付费调用保持关闭（`ai_real_calls=0`、`enable_real_call=False`、BudgetGuard max_calls=0）。接线就绪 ≠ 运行实证。
 - **Python 引擎**：唯一计算者。相同 bars+参数+种子 => 字节级一致（`determinism_sha256`）。冻结引擎 SHA256 `0a7288ec…` 每次导入校验，不符拒绝运行。
 - **独立 QA**：重跑确定性校验 + 复算；不由出题者自证。
 - **Supervisor**：SQLite 持久化状态机、checkpoint、幂等、预算熔断；只调度，不改数字。
@@ -35,4 +35,5 @@
 - R1：PASS（确定性引擎 + 真实数据 + 4 策略可运行，自检见 `reports/r1_selfcheck.json`）。
 - R2：四道门 + Supervisor 代码就绪；门链路自检 PASS（`reports/gate_selftest.json`）；pilot 8 实验全 G1 淘汰，`NO_SURVIVOR`。
 - R3：单次 Pilot + 自动日报跑通；**跨会话整晚无人值守未交付**——需授权注册 Windows Task Scheduler 独立持久任务（WorkBuddy 会话会终止后台进程）。
-- AI 研究员：未激活（BLOCKED_AWAITING_CREDENTIAL）；`ai_real_calls=0`、`ai_cost=$0`。
+- AI 研究员：接线就绪但未实证（BLOCKED_AWAITING_COST_AUTH）；DPAPI 凭据存在且可解密，适配层零调用/预算双闸门已验证，真实调用需显式授权。`ai_real_calls=0`、`ai_cost=$0`。
+- P0-1 统计门禁独立验收：五样本方向全对 + 核心算法审计 PASS；原实现 3 处缺陷（DSR 未实现、PBO 单一 split 简化、G4 真假不对称）已记录，正式 CSCV-PBO/DSR 见 `gates/cscv_dsr.py`。证据 `reports/gate_acceptance.json`（待独立 QA 复核）。

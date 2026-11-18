@@ -135,6 +135,9 @@ class BudgetGuard:
         return rec
 
     def summary(self):
+        # 措辞必须精确：max_calls=0 只表示"本次运行未授权真实调用"，
+        # 不等于"没有凭证"。凭据可已配置但按策略/成本约束保持未启用。
         return {"max_ai_calls": self.max_ai_calls, "max_cost_usd": self.max_cost_usd,
                 "calls": self.calls, "cost_usd": self.cost,
-                "note": "NO_CREDENTIAL_CONFIGURED -> 0 real calls" if self.max_ai_calls == 0 else ""}
+                "note": ("REAL_CALLS_NOT_ENABLED_FOR_THIS_RUN (0 calls; credential presence is separate)"
+                         if self.max_ai_calls == 0 else "")}

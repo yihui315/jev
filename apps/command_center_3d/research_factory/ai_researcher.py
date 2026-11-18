@@ -1,0 +1,187 @@
+# -*- coding: utf-8 -*-
+"""
+P0-2 AI 研究员：通过统一 Provider 接口调用 MiniMax M3 提出研究假设
+====================================================================
+硬边界（用户 P0-2 / FACTORY_RULES 冻结）：
+  - 只走 jcc_core.ProviderRegistry（与历史真实成功版本 SHA 完全一致），不自造 HTTP 客户端。
+  - 密钥只读引用主树 DPAPI store；本模块不含、不复制、不输出任何明文密钥。
+  - AI 只输出"研究假设文字"（结构化 dict），不生成可执行策略代码、不改门禁常量、
+    不改判门结果、无权宣布通过。
+  - 真实付费调用默认关闭（BudgetGuard max_calls=0）；必须显式授权才启用，且有硬上限。
+  - 调用结果记录 usage/cost/request_id，日志仅 last4，无明文。
+
+store 路径来源（按优先级）：
+  1) 环境变量 JCC_PROVIDER_CREDENTIALS（运行期注入，不入库）
+  2) 默认主树 runtime 路径（本机已发现，仅引用，不复制）
+"""
+import os
+import sys
+import json
+import hashlib
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+RF = os.path.dirname(HERE)
+# worktree 自带 jcc_core，SHA 已验证与历史成功版本一致
+_PRODUCT_PKGS = os.path.abspath(os.path.join(RF, "..", "..", "packages"))
+if _PRODUCT_PKGS not in sys.path:
+    sys.path.insert(0, _PRODUCT_PKGS)
+
+from jcc_core.secret_store import SecretStore              # noqa: E402
+from jcc_core.provider_registry import ProviderRegistry     # noqa: E402
+
+DEFAULT_STORE = r"D:\jev\runtime\jcc-v1.3\providers"
+PROVIDER_ID = "minimax"
+
+# AI 只能提出假设，不得触碰的冻结对象（明确列出，供审计）
+FROZEN_TOUCHLIST = [
+    "gates/pipeline.py::GATE_RULES",
+    "vendor/backtest_engine.py",
+    "engine/engine.py::ENGINE_SHA256_EXPECTED",
+    "strategies 参数网格 PREREGISTERED",
+]
+
+HYPOTHESIS_SCHEMA = {
+    "type": "research_hypothesis_only",
+    "allowed_fields": ["one_liner", "mechanism", "entry_idea", "exit_idea",
+                       "failure_mode", "param_ranges_suggestion", "symbol", "interval"],
+    "forbidden_fields": ["code", "python", "threshold_change", "gate_override",
+                         "order", "trade_signal", "position_size", "api_call"],
+    "note": "AI 输出仅为假设文字；参数建议须经人工预注册后才进入网格；AI 不改任何门禁。",
+}
+
+
+def _store_path():
+    return os.environ.get("JCC_PROVIDER_CREDENTIALS", DEFAULT_STORE)
+
+
+def _redacted_credential(store):
+    return store.describe(PROVIDER_ID)
+
+
+def credential_status():
+    """零成本：返回脱敏凭据状态，不发钱、不联网。"""
+    store = SecretStore(_store_path())
+    cred = _redacted_credential(store)
+    return {
+        "provider": PROVIDER_ID,
+        "credential": cred,
+        "store_path": _store_path(),
+        "store_exists": os.path.isfile(_store_path()),
+        "read_only_reference": True,
+        "no_plaintext_emitted": True,
+    }
+
+
+def build_registry():
+    """构造统一 ProviderRegistry（不触发任何调用）。"""
+    store = SecretStore(_store_path())
+    return ProviderRegistry(store), store
+
+
+SYSTEM_PROMPT = (
+    "你是 JEV Research Factory 的研究假设生成器。\n"
+    "只输出一个 JSON 对象，字段仅限：one_liner, mechanism, entry_idea, exit_idea, "
+    "failure_mode, param_ranges_suggestion, symbol, interval。\n"
+    "严禁输出任何代码、交易指令、下单信号、仓位、门槛修改或门禁改判。\n"
+    "你的假设将交给独立的 Python 引擎和统计门验证，你无权判定通过。\n"
+    "研究对象：加密货币现货 4h K 线；只做多；成本单边 0.15%。\n"
+)
+
+
+def _parse_hypothesis(text):
+    """从模型回复里提取 JSON（容错：剥掉 ```json 围栏与前后文字）。"""
+    raw = (text or "").strip()
+    if raw.startswith("```"):
+        raw = raw.strip("`")
+        if raw.lower().startswith("json"):
+            raw = raw[4:].strip()
+    start, end = raw.find("{"), raw.rfind("}")
+    if start < 0 or end <= start:
+        return {"parse_ok": False, "raw_len": len(text or "")}
+    try:
+        obj = json.loads(raw[start:end + 1])
+    except ValueError as exc:
+        return {"parse_ok": False, "error": "JSON_DECODE", "detail": str(exc)[:120]}
+    allowed = set(HYPOTHESIS_SCHEMA["allowed_fields"])
+    forbidden = set(HYPOTHESIS_SCHEMA["forbidden_fields"])
+    clean = {k: v for k, v in obj.items() if k in allowed}
+    leaked = sorted(set(obj.keys()) & forbidden)
+    return {"parse_ok": True, "hypothesis": clean, "forbidden_fields_leaked": leaked,
+            "schema": "research_hypothesis_only"}
+
+
+def hypothesize(market_context, budget_guard, enable_real_call=False,
+                max_tokens=512, real_cost_per_call_usd=0.01):
+    """
+    提出研究假设。默认零调用：enable_real_call=False 或未获预算授权 -> 返回 BLOCKED。
+
+    budget_guard: supervisor.state.BudgetGuard 实例；必须先 allow() 通过才调用。
+    返回 dict，含 ai_real_calls/usage/cost/request_id（脱敏），无明文密钥。
+    """
+    out = {
+        "provider": PROVIDER_ID,
+        "model": "MiniMax-M3",
+        "ai_real_calls": 0,
+        "ai_real_cost_usd": 0.0,
+        "status": None,
+        "frozen_touchlist": FROZEN_TOUCHLIST,
+    }
+    if not enable_real_call:
+        out["status"] = "BLOCKED_REAL_CALL_NOT_ENABLED"
+        return out
+
+    cred = credential_status()["credential"]
+    if not cred.get("configured"):
+        out["status"] = "BLOCKED_CREDENTIAL_NOT_CONFIGURED"
+        return out
+
+    est = real_cost_per_call_usd
+    if not budget_guard.allow(provider=PROVIDER_ID, model=out["model"],
+                              effort="hypothesis", est_cost=est):
+        out["status"] = "BLOCKED_BY_BUDGET_GUARD"
+        return out
+
+    reg, store = build_registry()
+    prompt = SYSTEM_PROMPT + "\n\n市场上下文（仅摘要，由 Python 生成）：\n" + \
+        json.dumps(market_context, ensure_ascii=False)[:1500] + \
+        "\n\n请输出研究假设 JSON："
+    try:
+        result = reg.live_call(PROVIDER_ID, prompt)
+    except Exception as exc:
+        out["status"] = "REAL_CALL_ERROR"
+        out["error"] = type(exc).__name__ + ": " + str(exc)[:200]
+        return out
+
+    if not result.get("ok"):
+        out["status"] = "REAL_CALL_FAILED"
+        out["error"] = str(result.get("error", ""))[:200]
+        return out
+
+    usage = result.get("usage", {}) or {}
+    tin = int(usage.get("prompt_tokens") or usage.get("input_tokens") or 0)
+    tout = int(usage.get("completion_tokens") or usage.get("output_tokens") or 0)
+    rec = budget_guard.consume(
+        provider=PROVIDER_ID, model=result.get("model", out["model"]),
+        effort="hypothesis", tokens_in=tin, tokens_out=tout,
+        real_cost_usd=real_cost_per_call_usd, request_id=result.get("request_id"),
+    )
+    parsed = _parse_hypothesis(result.get("text", ""))
+    out.update({
+        "status": "REAL_CALL_OK",
+        "ai_real_calls": 1,
+        "ai_real_cost_usd": real_cost_per_call_usd,
+        "usage": {"tokens_in": tin, "tokens_out": tout},
+        "request_id": result.get("request_id"),
+        "latency_ms": result.get("latency_ms"),
+        "text_len": result.get("text_len"),
+        "parsed": parsed,
+        "budget_record": {k: rec[k] for k in ("tokens_in", "tokens_out", "request_id", "status")},
+        "credential_last4": cred.get("last4"),
+        "no_plaintext_emitted": True,
+    })
+    return out
+
+
+if __name__ == "__main__":
+    # 默认只打印脱敏状态，零调用、零花费
+    print(json.dumps(credential_status(), ensure_ascii=False, indent=2))
