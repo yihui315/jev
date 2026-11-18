@@ -1,8 +1,9 @@
-# JEV Research Factory · P0 最终交付报告（修复后版本）
+# JEV Research Factory · P0 最终交付报告（独立验收闭环版）
 
-> 更新日期：2026-11-19
+> 更新日期：2026-11-19 · HEAD `96a4373`
 > 分支：`feature/jev-research-factory`（本地提交，未 push / 未 merge / 未 deploy）
-> 一句话结论：**三处统计门禁遗留缺陷已修复并通过独立验证，P0-1 = `PASS_ALL_DEFECTS_FIXED`；P0-2 真实 MiniMax M3 调用 PASS；P0-4 根因已修复并离线 11/11 PASS、线上未复验；P0-3 系统任务注册被环境安全边界阻断，五项无人值守仍 BLOCKED。没有找到盈利模型。**
+> 一句话结论：**三处统计缺陷 + 两处 MEDIUM（DSR 实际矩、max_tokens 费用脱钩）全部闭环，均由原提出 verifier 独立复核通过（统计 GO / 安全 GO WITH CONDITIONS）；P0-1 = `PASS_ALL_DEFECTS_FIXED`；P0-2 真实调用 PASS；P0-4 离线 11/11 PASS、线上未复验；P0-3 系统任务注册被环境安全阻断，五项无人值守仍 BLOCKED。没有找到盈利模型。**
+> 证据出处与 owner 保留在 `reports/INDEPENDENT_VERIFICATION.md`（team-lead 不自证绿）。
 
 ---
 
@@ -10,8 +11,10 @@
 
 | 项 | 状态 | 硬证据 |
 |---|---|---|
-| P0-1 统计门禁验收 | **PASS_ALL_DEFECTS_FIXED** | 五样本全对 + 核心审计全过 + 独立数学验证 11/11 + 三缺陷修复验证 |
+| P0-1 统计门禁验收 | **PASS_ALL_DEFECTS_FIXED** | 五样本全对 + 核心审计全过 + 独立数学验证 11/11 + 三缺陷修复验证；独立复核 DECISION=GO |
 | 三处历史缺陷 | **全部 FIXED** | G4 对称 / PBO 正式 CSCV / DSR 实现，修复前证据已备份 |
+| 两处 MEDIUM 闭环 | **全部 FIXED（独立复核）** | DSR 喂实际矩（统计复核 GO）、max_tokens 费用脱钩（安全复核 GO WITH CONDITIONS 且两项条件非阻塞），见 `INDEPENDENT_VERIFICATION.md` |
+| 独立验收 | **统计 GO / 安全 GO WITH CONDITIONS** | 两名 fresh-eyes verifier 各自 7 段 handoff，owner 与 blocker 保留，未平均化 |
 | P0-2 真实 Provider | **PASS** | 1 次真实 MiniMax M3 调用：`model_returned=MiniMax-M3`、`text_len=14`、探针标记命中、228 tokens；`reports/provider_real_call.json` |
 | P0-3 Windows 24h 守护 | **BLOCKED_BY_ENV_SECURITY（代码就绪）** | daemon 自检 PASS、前台单轮 exit=0；注册被 Medium integrity + `schtasks.exe` 黑名单阻断，`TASK_NOT_REGISTERED` |
 | P0-4 端到端 | **PARTIAL（AI 假设线上未复验）** | AI=0 版仍 `NO_SURVIVOR` 8/8；P0-2 真实调用 PASS；假设正文空根因已修复且离线 11/11 PASS，但按"不再扩大付费调用"未做线上复验 |
@@ -47,6 +50,15 @@
 - `gates/verify_cscv_dsr_math.py`：11 项 known-answer 测试全 PASS——正态分位数、Sharpe 手算、CSCV 强优势 PBO→0 / 无选择效应→0.44 / splits=70、DSR 方向性。
 - 修复验证脚本：所有既有阈值未变、G4 对称字段、PBO=CSCV、DSR 接入均 PASS。
 - 方法学纠错（如实）：初次用 `top_k_fraction=0.5` + 周期函数测 PBO 得到反直觉值，经对照手写参考实现确认**是测试设计错误非实现 bug**——K 必须取 1/N、identical 必须用真随机。已固化到验证脚本注释。
+
+### 2.4 独立验收发现的两处 MEDIUM → 已闭环（HEAD `96a4373`）
+| 缺陷 | 提出者 | 修复 | 闭环复核 |
+|---|---|---|---|
+| 生产 DSR 未喂实际矩（厚尾策略偏松） | 统计验证员 | `pipeline.py` 新增 `_return_moments()`，用最优策略逐 bar 收益估 skew/kurt 传入 DSR；新增审计字段 | **stat-verifier GO**：矩定义与 Lo-2002 一致、生产实传 skew=-10.20/kurt=175.09 非默认、未放宽门槛、当前方向更严 |
+| max_tokens 费用记账脱钩（超大预算绕过闸门） | 安全验证员 | `ai_researcher.py` 设 `MAX_TOKENS_HARD_CAP=4096`、est_cost 随预算线性缩放、记录 clamp | **sec-verifier GO WITH CONDITIONS**：stub 实证 999999→4096/est=0.08、单调性成立、零调用未破；两项条件均非阻塞 |
+
+- **只收紧不放宽**：`DSR_MIN`、8 个既有门槛、`deflated_sharpe_ratio` 函数本体、FROZEN_TOUCHLIST、冻结引擎 SHA 全部未改；无断言删除。
+- 完整 handoff 与 owner 出处见 `reports/INDEPENDENT_VERIFICATION.md`。
 
 ---
 
@@ -120,3 +132,26 @@
 3. P0-4 线上复验 —— **有意不做**：按"不再扩大付费调用"边界，仅完成离线 11/11 PASS。
    若要求线上复验，需新的明确付费授权。
 4. push / merge / deploy —— 始终禁止，本轮未执行。
+5. **LOW polish（非阻塞，不阻止交付）**：`budget_guard.allow()` 用缩放后的 est（如 0.08），
+   但 `consume()` 仍记固定 `$0.01`，下游按 `ai_real_cost_usd` 聚合会低估成本。安全验证员
+   独立判定不构成新安全缺陷（allow 更严、方向保守、攻击面已封死）。后续建议：让 consume
+   记缩放 est，或把字段改名 `estimated_cost_usd` 并标注 ESTIMATED。
+
+---
+
+## 九、Phase GO 裁决（按 JCC release gate 逐项）
+
+| gate 条件 | 状态 |
+|---|---|
+| Architecture contract satisfied | ✅ 四层分离、Jev 只评分、P0-P2 无自动 actuation |
+| Automated tests PASS | ✅ 8 项 exit 0，verifier 独立复跑一致 |
+| Security blockers = 0 | ✅ 无 blocker/high；2 LOW 非阻塞已登记 |
+| Rollback verified | ✅ pre_fix_evidence + worktree 分支可回滚 |
+| Logs contain no secrets | ✅ 独立扫描无明文密钥 |
+| Session isolation verified | ❌ **未验证**（无人值守未实测） |
+| Windows restart recovery verified | ❌ **BLOCKED**（Task Scheduler 未注册） |
+| Acceptance report generated | ✅ 本报告 + INDEPENDENT_VERIFICATION.md |
+
+**裁决：代码/统计/安全层面 = GO（可交付源码用于审计与二次开发）；24h 自主运行 = NO-GO。**
+原因：release gate 的「会话隔离」与「Windows 重启恢复」两项无法在无系统任务的前提下取证。
+这不是代码缺陷，是环境授权边界。补齐条件见第八节第 2 项。
