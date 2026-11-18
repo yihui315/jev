@@ -17,6 +17,7 @@
 | 独立验收 | **统计 GO / 安全 GO WITH CONDITIONS** | 两名 fresh-eyes verifier 各自 7 段 handoff，owner 与 blocker 保留，未平均化 |
 | daemon 机制级实测 | **9/9 PASS（机制级）** | 单实例去重 / Kill Switch 优雅退出 / 重试熔断 / checkpoint 幂等 / 日报触发逻辑；非系统级，三项仍 BLOCKED |
 | 记账一致性 LOW polish | **FIXED** | `consume` 记缩放 est 与 `allow` 同口径，`cost_basis=ESTIMATED_NOT_METERED` |
+| NO_SURVIVOR 成因诊断 | **完成（只读分析）** | `gates/diagnose_no_survivor.py`：8/8 全 G1；6 训练净≤0、8 高原不足、2 少数交易异常；训练段两币熊市 |
 | P0-2 真实 Provider | **PASS** | 1 次真实 MiniMax M3 调用：`model_returned=MiniMax-M3`、`text_len=14`、探针标记命中、228 tokens；`reports/provider_real_call.json` |
 | P0-3 Windows 24h 守护 | **BLOCKED_BY_ENV_SECURITY（代码就绪）** | daemon 自检 PASS、前台单轮 exit=0；注册被 Medium integrity + `schtasks.exe` 黑名单阻断，`TASK_NOT_REGISTERED` |
 | P0-4 端到端 | **PARTIAL（AI 假设线上未复验）** | AI=0 版仍 `NO_SURVIVOR` 8/8；P0-2 真实调用 PASS；假设正文空根因已修复且离线 11/11 PASS，但按"不再扩大付费调用"未做线上复验 |
@@ -142,6 +143,30 @@
    新增 `cost_basis=ESTIMATED_NOT_METERED` 标注（WU-0003 纪律：成本是估算非计量）。
    `ai_real_cost_usd` 字段名保留兼容，值改为缩放 est。安全验证员原判定此为非阻塞可观测性瑕疵，
    本次按最小侵入修复，未动 clamp/est 缩放等已签字逻辑。
+
+---
+
+## 八点五、NO_SURVIVOR 成因诊断（为什么没找到模型）
+
+`gates/diagnose_no_survivor.py`（只读，不改门槛/不塞策略/不并入日报），证据
+`reports/no_survivor_diagnosis.json`：
+
+| 事实 | 数据 |
+|---|---|
+| 淘汰分布 | 8/8 全部 G1 In-Sample；无任何策略进入 G2-G4 / PBO / DSR |
+| G1 淘汰归因 | 训练净≤0：**6/8**；参数高原<0.5：**8/8**；少数交易高收益异常：**2/8** |
+| 训练段市场（buy&hold） | BTC **−44.79%**、ETH **−54.84%**（单边熊市） |
+| OOS 段市场 | BTC **+1.67%**、ETH **−5.04%**（近乎横盘） |
+| 数据来源 | `data-api.binance.vision`，raw sha 已核，0 gaps |
+
+**诚实结论**：本预注册池 4 个策略全是 long-only 现货；训练段恰是单边大跌，"做多策略
+在熊市里亏钱"是结构性结果，不是门槛假阴性（独立验收已在合成样本证明门能识别真优势：
+S2 `stable_edge` = DETECTED）。唯一训练净为正的 M3_REGIME_RSI（+1.6%/+2.7%）因参数
+高原仅 0.167 且触发少数交易异常被 G1 正确拒绝——这是防 cherry-pick 的设计生效。
+
+**因此本轮不追加策略、不降门槛、不重跑碰运气**。要改善须是下一轮**先预注册**的新研究
+设计（空仓择时 / 做空 / 其他资产 / 不同周期），冻结新假设与参数网格后再测，且不得回看
+OOS 修改。本诊断只是解释现状，不构成任何盈利或不盈利的结论。
 
 ---
 
