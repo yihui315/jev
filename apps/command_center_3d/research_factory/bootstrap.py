@@ -22,7 +22,8 @@ STRAT_SHA = "1cb505bc3007780698b6625c2fb7b31bcef7b2405cc7e79f7cdfaf058d0d86e0"
 DEFAULT_SRC = "D:/数据分析/.workbuddy/v43-worktrees/nr-trusted"
 # 数据恢复源：已验证的工作 worktree（数据不入库，故干净重建需显式恢复）
 DEFAULT_DATA_SRC = "D:/jev_worktrees/research_factory/apps/command_center_3d/research_factory/data"
-DATA_FILES = ["BTCUSDT_4h.json", "ETHUSDT_4h.json", "fng_daily.json", "fetch_manifest.json"]
+DATA_FILES = ["BTCUSDT_4h.json", "ETHUSDT_4h.json", "BNBUSDT_4h.json", "SOLUSDT_4h.json",
+              "fng_daily.json", "fetch_manifest.json"]
 
 
 def sha(p):
