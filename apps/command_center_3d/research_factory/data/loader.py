@@ -24,7 +24,12 @@ def _load_json(name):
 
 
 def load_bars(symbol="BTCUSDT", interval="4h"):
-    """返回 (bars, meta)。bars=[{t,o,h,l,c,v}]，升序、去重、校验 OHLC 合理。"""
+    """返回 (bars, meta)。bars 含 {t,o,h,l,c,v} + 订单流字段，升序、去重、校验 OHLC 合理。
+
+    V4 订单流研究需要 taker_buy_base_volume/n_trades/quote_asset_volume 等字段；
+    这些字段原本在 JSON 中存在但被旧版 loader 丢弃。本改动仅"追加透传"，
+    原有 6 字段与 OHLC 校验逻辑逐字不变——对 V1-V3 价格策略零影响（已由确定性自检证明）。
+    """
     name = f"{symbol}_{interval}.json"
     doc = _load_json(name)
     if not isinstance(doc, dict) or "bars" not in doc:
@@ -40,7 +45,12 @@ def load_bars(symbol="BTCUSDT", interval="4h"):
         o, h, l, c, v = (float(b.get(k)) for k in ("o", "h", "l", "c", "v"))
         if not (h >= max(o, c) and l <= min(o, c) and v >= 0 and c > 0):
             raise ValueError(f"BAD_OHLC at t={t}: {b}")
-        bars.append({"t": t, "o": o, "h": h, "l": l, "c": c, "v": v})
+        bar = {"t": t, "o": o, "h": h, "l": l, "c": c, "v": v}
+        # 追加透传订单流字段（缺失时为 None，策略需自行处理）。不改原有 6 字段。
+        for k in ("close_time", "quote_asset_volume", "n_trades",
+                  "taker_buy_base_volume", "taker_buy_quote_volume"):
+            bar[k] = b.get(k)
+        bars.append(bar)
     bars.sort(key=lambda x: x["t"])
     meta = {
         "symbol": doc.get("symbol", symbol),
