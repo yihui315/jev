@@ -1,0 +1,25 @@
+{
+  "schema": "jev-research-factory/preregistration-freeze/3",
+  "document": "reports/PREREGISTRATION_V3.md",
+  "document_sha256": "a7a3cc9ae019eb61459507d80357f23ad780a93a13a12ee8c7daef354c942fcd",
+  "frozen_utc": "2026-11-23T03:48:31Z",
+  "git_head": "4580f3f43c69d48b78208b0112acfbbc0118d494",
+  "immutable_inputs": {
+    "vendor/backtest_engine.py": "0a7288ec21ef5f00916f497fc66aa11dff6934e628a7c98788970b5d43329b3b",
+    "gates/pipeline.py": "41c6005ac84b3629962489429c86dbac64a0f4e769458ec1f68de70d003c1183",
+    "strategies/registered.py": "a09a833c71727a5be38b94a02e76bcdf675bc13c16f07e4be064dc74c8fa91ea",
+    "BTCUSDT_4h.json": "b03466fc12ffd50f38a595ea554dc764b9de550674a82c718d41261fdc8e15c2",
+    "ETHUSDT_4h.json": "b93b0979f782dbfd778150ba61ccf66c081628e6cc3a5ec1e92b3c328d38c583",
+    "BNBUSDT_4h.json": "60af379045cceb6996ede8e049ac24bca1d224a52beb5388ca1bba3dd772f66e",
+    "SOLUSDT_4h.json": "83cb74216e49a5933f6a55e8b701f84e01ed1207d474feba5748480d43e5c134",
+    "fng_daily.json": "ed1321e10a3f44f0d75c6327327581ee509364fe688f3b53fefc60e680c29b50"
+  },
+  "commitment": [
+    "no_cherry_pick",
+    "no_threshold_relaxation",
+    "no_oos_driven_change",
+    "identical_hyperparameters_across_all_symbols",
+    "no_new_asset_specific_tuning",
+    "no_survivor_reported_honestly"
+  ]
+}
