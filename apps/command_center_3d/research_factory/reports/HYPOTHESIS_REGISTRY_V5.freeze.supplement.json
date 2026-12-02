@@ -4,19 +4,37 @@
   "reason": "H1 执行价格数据集 mark_monthly 在预注册冻结时尚未采集，属数据补齐（非假设/网格/门槛变更，不构成预注册漂移）",
   "added_at_utc": "2026-12-02T04:15:00Z",
   "immutable_inputs_added": {
-    "raw/mark_monthly/MANIFEST.json": "6651c93661f762dec5a2c8ac7b23fc90169bc39146d1ba6c8636d90ca3b80a1c"
+    "raw/mark_monthly/MANIFEST.json": "6651c93661f762dec5a2c8ac7b23fc90169bc39146d1ba6c8636d90ca3b80a1c",
+    "raw/spot_aggtrades/MANIFEST.json": "ab237719e881479aa1627dbf895aa3cc7e6de3c16715a5b152fafe82043cf046"
   },
   "dataset_detail": {
     "total_expected_files": 166,
     "total_success_files": 164,
     "total_failed_files": 2,
-    "failed_months": ["BTCUSDT 2026-11", "ETHUSDT 2026-11"],
+    "failed_months": [
+      "BTCUSDT 2026-11",
+      "ETHUSDT 2026-11"
+    ],
     "failure_reason": "2026-11 当月归档尚未发布（Vision 归档滞后约 1 日/月）；非下载失败，非合成填补",
-    "window": {"start": "2020-01", "end": "2026-10"},
+    "window": {
+      "start": "2020-01",
+      "end": "2026-10"
+    },
     "btc_rows": 14922,
-    "eth_rows": 14958
+    "eth_rows": 14958,
+    "H3": {
+      "total_expected_files": 364,
+      "total_success_files": 364,
+      "total_failed_files": 0,
+      "windows": [
+        "2024-01-01~2024-03-31",
+        "2025-09-01~2025-11-30"
+      ],
+      "checksum_verified": 364,
+      "note": "364 日 zip 全部真实归档，0 缺口；两窗口共 182 日 × 2 资产"
+    }
   },
-  "verifier_note": "独立复核 INDEPENDENT_VERIFICATION_V5_H1H4.md 指出该清单未列入原 freeze 锚点，故补锚；如未来出现存活策略，必须连本补充锚点一并核验后方可采信。",
+  "verifier_note": "H3 MANIFEST 补齐锚点后解除禁止运行；假设/网格/门槛未变（commit a3c1c5f 冻结内容不变）。",
   "no_hypothesis_change": true,
   "no_grid_change": true,
   "no_gate_change": true
