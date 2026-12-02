@@ -18,5 +18,6 @@ reports/DAILY_REPORT.md
 # 预注册冻结锚点：不可变承保文件，必须在 OOS 结果之前随代码入库，
 # 否则 verifier 无法在 clone 上复核"设计先于结果"。精确单文件例外，不放宽整类。
 !reports/PREREGISTRATION_V2.freeze.json
+!reports/HYPOTHESIS_REGISTRY_V5.freeze.json
 __pycache__/
 *.pyc

@@ -1,0 +1,37 @@
+{
+  "schema": "jev.preregistration.freeze.v1",
+  "document": "reports/HYPOTHESIS_REGISTRY_V5.md",
+  "document_sha256": "0202c6e952a2d85f4cd4b50ef7d54e307dd9748676420a1957aa2736ad306fc9",
+  "frozen_at_utc": "2026-12-02T03:56:50Z",
+  "frozen_at_local": "2026-12-02T11:56:50+0800",
+  "frozen_before_any_oos_result": true,
+  "hypotheses": ["H3", "H1", "H4"],
+  "eliminated": ["H2 (no real OI history)", "逐档 L2 (public history unavailable)"],
+  "immutable_inputs": {
+    "vendor/backtest_engine.py": "0a7288ec21ef5f00916f497fc66aa11dff6934e628a7c98788970b5d43329b3b",
+    "gates/pipeline.py": "41c6005ac84b3629962489429c86dbac64a0f4e769458ec1f68de70d003c1183",
+    "raw/funding_um/MANIFEST.json": "79bcf5d4de918879f76434ba3bd8702125c8eacdf572084dfd9560b1af396742",
+    "raw/basis/MANIFEST.json": "205a34a1480abce0ed1e1e17717a0cedbdf02cf050c88e6d5ae56b249696cc31",
+    "raw/spot_aggtrades/MANIFEST.json": "PENDING_COLLECTION__H3_MUST_NOT_RUN_UNTIL_ANCHORED"
+  },
+  "gates": {
+    "GATE_RULES_mutable_at_runtime": false,
+    "SIDE_COST": 0.0015,
+    "PBO_MAX": 0.5,
+    "DSR_MIN": 0.95,
+    "PLATEAU_MIN_RATIO": 0.5,
+    "MIN_OOS_TRADES": 30
+  },
+  "discipline": [
+    "no_cherry_pick",
+    "no_threshold_lowering",
+    "no_parameter_change_after_oos",
+    "no_synthetic_data",
+    "no_future_data",
+    "no_market_mixing",
+    "no_real_money",
+    "no_system_task_registration",
+    "no_paid_ai"
+  ],
+  "note": "H3 数据清单 SHA 在 364 日 zip 采集完成后以补充锚点写入；假设、网格、门槛在执行前已冻结，数据补齐不构成预注册漂移。"
+}
