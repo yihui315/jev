@@ -10,7 +10,8 @@ import sys
 from datetime import datetime, timezone
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
+sys.path[:0] = [HERE, os.path.join(HERE, "gates"), os.path.join(HERE, "engine"),
+                os.path.join(HERE, "data"), os.path.join(HERE, "strategies")]
 import pipeline as G
 
 DATA_EDGE = "D:/数据分析/jev_v3_p0_baseline/data_edge"
@@ -166,7 +167,7 @@ def main():
             ],
             "Q5_扣除成本后是否存在正样本外收益": {
                 "answer": cost_positive,
-                "note": "所有存活判定已含单边0.15%成本；n_valid=%d 实验中存活=%d" % (n_valid, len(surv)),
+                "note": "所有存活判定已含单边0.15%%成本；n_valid=%d 实验中存活=%d" % (n_valid, len(surv)),
             },
             "Q6_是否有策略具备Paper观察名单资格": {
                 "answer": bool(surv),
