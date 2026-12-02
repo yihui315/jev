@@ -110,6 +110,7 @@ def main():
             "gate3 note 为静态文案缺陷（pipeline.py:159），判定以 pass/stable_positive 为准",
             "H1 价格用 mark（理论标记价）非真实可成交价，成本压力测试须单独报告",
             "H4 为单腿合约代理，不是真正的基差套利",
+            "H3 两个窗口（2024Q1 / 2025Q4）合并为单一 bar 序列，中间约 6 个月无数据；walk-forward fold 可能跨越该缺口，时间连续性弱于单窗口实验，结论仅作假设筛选",
         ],
     }
     exp_path = os.path.join(DELIVERY, "EXPERIMENT_RESULTS.md")
