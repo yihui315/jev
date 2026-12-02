@@ -1,0 +1,23 @@
+{
+  "schema": "jev.preregistration.freeze.supplement.v1",
+  "supplements": "HYPOTHESIS_REGISTRY_V5.freeze.json",
+  "reason": "H1 执行价格数据集 mark_monthly 在预注册冻结时尚未采集，属数据补齐（非假设/网格/门槛变更，不构成预注册漂移）",
+  "added_at_utc": "2026-12-02T04:15:00Z",
+  "immutable_inputs_added": {
+    "raw/mark_monthly/MANIFEST.json": "6651c93661f762dec5a2c8ac7b23fc90169bc39146d1ba6c8636d90ca3b80a1c"
+  },
+  "dataset_detail": {
+    "total_expected_files": 166,
+    "total_success_files": 164,
+    "total_failed_files": 2,
+    "failed_months": ["BTCUSDT 2026-11", "ETHUSDT 2026-11"],
+    "failure_reason": "2026-11 当月归档尚未发布（Vision 归档滞后约 1 日/月）；非下载失败，非合成填补",
+    "window": {"start": "2020-01", "end": "2026-10"},
+    "btc_rows": 14922,
+    "eth_rows": 14958
+  },
+  "verifier_note": "独立复核 INDEPENDENT_VERIFICATION_V5_H1H4.md 指出该清单未列入原 freeze 锚点，故补锚；如未来出现存活策略，必须连本补充锚点一并核验后方可采信。",
+  "no_hypothesis_change": true,
+  "no_grid_change": true,
+  "no_gate_change": true
+}

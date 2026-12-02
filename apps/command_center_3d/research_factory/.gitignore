@@ -19,5 +19,6 @@ reports/DAILY_REPORT.md
 # 否则 verifier 无法在 clone 上复核"设计先于结果"。精确单文件例外，不放宽整类。
 !reports/PREREGISTRATION_V2.freeze.json
 !reports/HYPOTHESIS_REGISTRY_V5.freeze.json
+!reports/HYPOTHESIS_REGISTRY_V5.freeze.supplement.json
 __pycache__/
 *.pyc

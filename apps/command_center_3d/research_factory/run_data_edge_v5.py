@@ -47,6 +47,15 @@ def check_preregistration():
         raise SystemExit("ENGINE DRIFT")
     if sha(os.path.join(HERE, "gates", "pipeline.py")) != f["immutable_inputs"]["gates/pipeline.py"]:
         raise SystemExit("GATES DRIFT")
+    # 补充锚点：数据补齐后新增的输入清单（非假设/门槛变更），存在则必须校验
+    sup_path = os.path.join(HERE, "reports", "HYPOTHESIS_REGISTRY_V5.freeze.supplement.json")
+    if os.path.exists(sup_path):
+        sup = json.load(open(sup_path, encoding="utf-8"))
+        for rel, exp in sup.get("immutable_inputs_added", {}).items():
+            p = os.path.join(data_root, rel) if rel.startswith("raw/") else os.path.join(HERE, rel)
+            if not os.path.exists(p) or sha(p) != exp:
+                raise SystemExit("SUPPLEMENT DRIFT: " + rel)
+        f["_supplement_applied"] = True
     return f, ds
 
 
