@@ -52,8 +52,8 @@ await page.addInitScript(() => {
   requestAnimationFrame(loop);
 });
 
-await page.goto("http://127.0.0.1:4781/terminal.html#real", { waitUntil: "networkidle" });
-await page.waitForTimeout(3000);
+await page.goto("http://127.0.0.1:4781/terminal.html#real", { waitUntil: "domcontentloaded" });
+await page.waitForTimeout(5000);
 
 const start = Date.now();
 let sampleIndex = 0;
