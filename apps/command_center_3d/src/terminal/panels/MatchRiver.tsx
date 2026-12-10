@@ -27,7 +27,7 @@ export const MatchRiver = memo(function MatchRiver() {
   }, [seq]);
 
   return (
-    <Panel title="MATCH RIVER // MANIFOLD" badge="EVENTS" badgeClass="badge-ok" className="area-river">
+    <Panel title="MATCH RIVER // MANIFOLD" badge="EVENTS" badgeClass="badge-ok">
       <div style={{ display: "flex", height: "100%", flexDirection: "column" }}>
         {/* 顶部微图：横条 + 散点 + 直方图 */}
         <div style={{ display: "flex", height: 30, gap: 2, padding: 2, borderBottom: "1px solid var(--line-soft)" }}>
@@ -54,7 +54,7 @@ export const MatchRiver = memo(function MatchRiver() {
           ))}
         </div>
         <div style={{ fontSize: "6px", color: "var(--text-dim)", padding: "0 3px" }}>
-          事件类别: 成交/信号/风控/市场 · 时间窗口 60s
+          EVENTS: FILL/SIGNAL/RISK/MKT · WINDOW 60s
         </div>
       </div>
     </Panel>

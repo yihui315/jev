@@ -78,7 +78,7 @@ export const EntanglementMap = memo(function EntanglementMap() {
   }, [seq]);
 
   return (
-    <Panel title="ENTANGLEMENT MAP" badge="SITE #12" badgeClass="badge-paper" className="area-entangle">
+    <Panel title="ENTANGLEMENT MAP" badge="SITE #12" badgeClass="badge-paper">
       <canvas ref={ref} style={{ width: "100%", height: "100%", display: "block" }} />
     </Panel>
   );

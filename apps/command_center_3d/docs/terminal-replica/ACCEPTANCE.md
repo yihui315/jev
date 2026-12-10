@@ -1,4 +1,4 @@
-# 终端复刻验收报告（G0–G6）
+# 终端复刻验收报告（G0–G11）
 
 ## 项目概述
 
@@ -15,6 +15,11 @@
 | G4 后端联调 | **PASS** | 对接 JEV /api/jev 真实 paper 账本，权益 $10,000 权威读取，真实成交链路验证 |
 | G5 验证 | **PASS** | 7 个 Playwright E2E 通过 + 261 个 vitest 原测试不回退 + 真实构建 exit 0 |
 | G6 交付 | **PASS** | 全部交付物产出（本报告 + acceptance.json + git 提交） |
+| G7 视觉修复 | **PASS** | 布局骨架重写，15 区域边界 0px 对齐，字体真实加载，颜色语义修正，英文标签统一 |
+| G8 环面重构 | **PASS** | 可配置几何参数，填充区域（256×217），修复过暗，内孔偏右 22px，60 FPS |
+| G9 数据映射 | **PASS** | ticker 接真实 Binance 行情，scores/agent_log 如实 UNAVAILABLE（不伪造） |
+| G10 稳定性 | **PASS** | WS/SSE 如实 BLOCKED，前端重连/心跳/过期/断线状态，10min soak 稳定 |
+| G11 最终验收 | **PASS** | 261 vitest + 7 e2e + 构建全通过，全部交付文件产出 |
 
 ## 已交付物
 

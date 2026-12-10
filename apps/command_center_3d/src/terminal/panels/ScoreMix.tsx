@@ -26,7 +26,7 @@ export const ScoreMix = memo(function ScoreMix() {
   }, [seq]);
 
   return (
-    <Panel title="SCORE MIX" badge="DIST" badgeClass="badge-warn" className="area-ladder">
+    <Panel title="SCORE MIX" badge="DIST" badgeClass="badge-warn">
       <div style={{ display: "flex", height: "100%" }}>
         <div style={{ flex: 1, display: "flex", alignItems: "flex-end", gap: 1, padding: "2px 3px" }}>
           {bars.map((v, i) => (

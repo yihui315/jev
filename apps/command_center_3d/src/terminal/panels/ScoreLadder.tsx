@@ -6,9 +6,23 @@ import { Panel, Sparkline } from "./common";
 export const ScoreLadder = memo(function ScoreLadder() {
   const { state } = useTerminal();
   const scores = state.snapshot.scores.slice(0, 8);
+  const isPaper = state.snapshot.meta.mode === "PUBLIC_PAPER";
+
+  // G9: PUBLIC_PAPER 下无真实评分源（strategies=NO_DATA），明确显示 UNAVAILABLE
+  if (scores.length === 0) {
+    return (
+      <Panel title="SCORE LADDER" badge={isPaper ? "UNAVAILABLE" : "DEMO"} badgeClass={isPaper ? "badge-err" : "badge-demo"}>
+        <div style={{ padding: "4px 6px", fontSize: "7px", color: "var(--text-dim)", lineHeight: 1.6 }}>
+          <div>STRATEGY SCORES UNAVAILABLE</div>
+          <div style={{ color: "var(--text-dim)" }}>source: /api/jev/strategies/status → NO_DATA</div>
+          <div style={{ color: "var(--text-dim)" }}>no synthetic score produced</div>
+        </div>
+      </Panel>
+    );
+  }
 
   return (
-    <Panel title="SCORE LADDER" badge="RANK" badgeClass="badge-ok" className="area-ladder">
+    <Panel title="SCORE LADDER" badge="RANK" badgeClass="badge-ok">
       <div style={{ padding: "1px 3px" }}>
         {scores.map((s, i) => {
           const sc = s.score ?? 0;

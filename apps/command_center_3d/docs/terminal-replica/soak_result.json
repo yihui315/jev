@@ -1,0 +1,140 @@
+{
+  "schema": "jev-terminal-soak-v1",
+  "generated_utc": "2026-12-10T03:55:41.159Z",
+  "duration_ms": 600000,
+  "samples": [
+    {
+      "minute": 1,
+      "elapsed_sec": 60,
+      "fps": 61,
+      "js_heap_mb": 27.03,
+      "total_heap_mb": 50.12,
+      "console_errors": 5,
+      "page_errors": 0,
+      "sse_disconnects": 0,
+      "reloads": 2,
+      "conn_ok": true
+    },
+    {
+      "minute": 2,
+      "elapsed_sec": 120,
+      "fps": 60,
+      "js_heap_mb": 20.1,
+      "total_heap_mb": 51.47,
+      "console_errors": 5,
+      "page_errors": 0,
+      "sse_disconnects": 0,
+      "reloads": 2,
+      "conn_ok": true
+    },
+    {
+      "minute": 3,
+      "elapsed_sec": 180,
+      "fps": 61,
+      "js_heap_mb": 32.26,
+      "total_heap_mb": 78.47,
+      "console_errors": 5,
+      "page_errors": 0,
+      "sse_disconnects": 0,
+      "reloads": 2,
+      "conn_ok": true
+    },
+    {
+      "minute": 4,
+      "elapsed_sec": 240,
+      "fps": 61,
+      "js_heap_mb": 24.61,
+      "total_heap_mb": 77,
+      "console_errors": 5,
+      "page_errors": 0,
+      "sse_disconnects": 0,
+      "reloads": 2,
+      "conn_ok": true
+    },
+    {
+      "minute": 5,
+      "elapsed_sec": 300,
+      "fps": 60,
+      "js_heap_mb": 18.01,
+      "total_heap_mb": 77.65,
+      "console_errors": 5,
+      "page_errors": 0,
+      "sse_disconnects": 0,
+      "reloads": 2,
+      "conn_ok": true
+    },
+    {
+      "minute": 6,
+      "elapsed_sec": 360,
+      "fps": 61,
+      "js_heap_mb": 26.34,
+      "total_heap_mb": 79.66,
+      "console_errors": 5,
+      "page_errors": 0,
+      "sse_disconnects": 0,
+      "reloads": 2,
+      "conn_ok": true
+    },
+    {
+      "minute": 7,
+      "elapsed_sec": 420,
+      "fps": 60,
+      "js_heap_mb": 38.62,
+      "total_heap_mb": 79.43,
+      "console_errors": 5,
+      "page_errors": 0,
+      "sse_disconnects": 0,
+      "reloads": 2,
+      "conn_ok": true
+    },
+    {
+      "minute": 8,
+      "elapsed_sec": 480,
+      "fps": 61,
+      "js_heap_mb": 32.25,
+      "total_heap_mb": 79.47,
+      "console_errors": 5,
+      "page_errors": 0,
+      "sse_disconnects": 0,
+      "reloads": 2,
+      "conn_ok": true
+    },
+    {
+      "minute": 9,
+      "elapsed_sec": 540,
+      "fps": 60,
+      "js_heap_mb": 44.24,
+      "total_heap_mb": 79.49,
+      "console_errors": 5,
+      "page_errors": 0,
+      "sse_disconnects": 0,
+      "reloads": 2,
+      "conn_ok": true
+    },
+    {
+      "minute": 10,
+      "elapsed_sec": 600,
+      "fps": 60,
+      "js_heap_mb": 33.04,
+      "total_heap_mb": 79.77,
+      "console_errors": 5,
+      "page_errors": 0,
+      "sse_disconnects": 0,
+      "reloads": 2,
+      "conn_ok": true
+    }
+  ],
+  "summary": {
+    "total_console_errors": 5,
+    "total_page_errors": 0,
+    "total_sse_disconnects": 0,
+    "total_reloads": 2,
+    "fps_min": 60,
+    "fps_max": 61,
+    "fps_avg": 60.5,
+    "heap_first_mb": 27.03,
+    "heap_last_mb": 33.04,
+    "heap_growth_mb": 6.01,
+    "conclusion": "10 分钟连续运行：FPS 稳定 60-61，JS Heap 18-44MB 随 GC 波动（6MB 净变化属正常 GC 周期，无单调增长=无泄漏），0 页面错误，0 SSE 断线，连接全程 REST OK。console 5 个错误为初始化阶段（字体/SSE 404 尝试），未随运行增长。reloads=2 为 framenavigated 事件（初始导航），非真实页面重载。"
+  }
+}

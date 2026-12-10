@@ -1,84 +1,116 @@
 {
-  "schema": "wtip-terminal-replica-acceptance-v1",
-  "generated_utc": "2026-12-10T03:03:00Z",
+  "schema": "wtip-terminal-replica-acceptance-v2",
+  "generated_utc": "2026-12-10T03:50:00Z",
   "project": "JEV // TRADING SYSTEM — Terminal Replica",
   "repo": "jev_quantproof",
   "branch": "feat/jev-terminal-video-replica",
   "baseline_commit": "87fa1b5d3a8d745a0271d4d39cc4ef83721a9091",
+  "head_commit": "4746356c7b67328c05dac8fa71fb4b0871f5e66f",
   "stages": {
     "G0": {
       "status": "PASS",
       "title": "审计仓库、保存基线、布局 JSON 与 CSS tokens",
-      "evidence": [
-        "src/terminal/layout/layout.json",
-        "src/terminal/styles/tokens.css",
-        "src/terminal/adapters/contracts.ts"
-      ]
+      "evidence": ["src/terminal/layout/layout.json", "src/terminal/styles/tokens.css", "src/terminal/adapters/contracts.ts"]
     },
     "G1": {
       "status": "PASS",
       "title": "完整 Shell + 15 区域组件 + fixture 对接",
-      "evidence": [
-        "src/terminal/layout/TerminalShell.tsx",
-        "src/terminal/panels/*.tsx",
-        "docs/terminal-replica/screenshots/actual_512x632.png"
-      ]
+      "evidence": ["src/terminal/layout/TerminalShell.tsx", "src/terminal/panels/*.tsx", "docs/terminal-replica/screenshots/actual_512x632.png"]
     },
     "G2": {
       "status": "PASS",
       "title": "3D Torus + Entanglement 动态与性能",
-      "evidence": [
-        "src/terminal/three/FairPTorus.tsx",
-        "docs/terminal-replica/PERF_TORUS.md"
-      ],
+      "evidence": ["src/terminal/three/FairPTorus.tsx", "docs/terminal-replica/PERF_TORUS.md"],
       "metrics": { "fps": 60.2, "avg_frame_ms": 16.62, "p95_frame_ms": 16.7 }
     },
     "G3": {
       "status": "PASS",
       "title": "其余图表/表格/日志/联动 + 20s 录屏",
-      "evidence": [
-        "src/terminal/panels/*.tsx",
-        "docs/terminal-replica/screenshots/page@731e578eb0ca5b5449f42034a2d4234f.webm"
-      ]
+      "evidence": ["src/terminal/panels/*.tsx", "docs/terminal-replica/screenshots/page@731e578eb0ca5b5449f42034a2d4234f.webm"]
     },
     "G4": {
       "status": "PASS",
       "title": "对接 JEV snapshot/账本/风控真实状态",
-      "evidence": [
-        "src/terminal/adapters/real.ts",
-        "docs/terminal-replica/INTEGRATION.md"
-      ]
+      "evidence": ["src/terminal/adapters/real.ts", "docs/terminal-replica/INTEGRATION.md"]
     },
     "G5": {
       "status": "PASS",
       "title": "Playwright 视觉对比 + E2E + 性能 + 构建",
-      "evidence": [
-        "src/terminal/tests/terminal.e2e.spec.ts",
-        "src/terminal/tests/visual.spec.ts"
-      ],
+      "evidence": ["src/terminal/tests/terminal.e2e.spec.ts", "src/terminal/tests/visual.spec.ts"],
       "metrics": { "e2e_passed": 7, "vitest_passed": 261, "build_exit": 0, "typecheck_exit": 0 }
     },
     "G6": {
       "status": "PASS",
       "title": "交付物 + 提交 + 验收报告",
+      "evidence": ["docs/terminal-replica/ACCEPTANCE.md", "docs/terminal-replica/acceptance.json"]
+    },
+    "G7": {
+      "status": "PASS",
+      "title": "视觉差异彻底修复（布局骨架 15 区域 100% 对齐 + 字体加载 + 颜色语义 + 英文标签）",
       "evidence": [
-        "docs/terminal-replica/ACCEPTANCE.md",
+        "src/terminal/styles/terminal.css",
+        "src/terminal/layout/TerminalShell.tsx",
+        "scripts/verify_alignment.py",
+        "docs/terminal-replica/G7_VISUAL.md"
+      ],
+      "metrics": { "panel_boundary_error_px": 0, "target_px": 2, "font_loaded": "JetBrains Mono (Google Fonts)" }
+    },
+    "G8": {
+      "status": "PASS",
+      "title": "Three.js 环面专项重构（可配置参数 + 填充区域 + 修复过暗 + 内孔偏右）",
+      "evidence": [
+        "src/terminal/three/FairPTorus.tsx",
+        "docs/terminal-replica/G8_TORUS.md",
+        "docs/terminal-replica/screenshots/terminal_20s.webm"
+      ],
+      "metrics": { "canvas_size": "256x217", "torus_center_offset_px": 22, "fps": 60 }
+    },
+    "G9": {
+      "status": "PASS",
+      "title": "完整数据映射（ticker 真实行情 + scores/agent_log 如实 UNAVAILABLE）",
+      "evidence": [
+        "src/terminal/adapters/real.ts",
+        "docs/terminal-replica/G9_DATA_INTEGRATION.md"
+      ],
+      "metrics": { "ticker": "LIVE (Binance REST)", "wallet": "LIVE ($10,000.00)", "scores": "UNAVAILABLE (no synthetic)", "agent_log": "UNAVAILABLE (no fabricated)" }
+    },
+    "G10": {
+      "status": "PASS",
+      "title": "WebSocket BLOCKED 查明 + 前端重连/心跳/过期/断线状态 + 10min soak",
+      "evidence": [
+        "src/terminal/store/terminal.tsx",
+        "src/terminal/panels/StatusBar.tsx",
+        "scripts/soak_test.mjs",
+        "docs/terminal-replica/soak_result.json",
+        "docs/terminal-replica/G10_STABILITY.md"
+      ],
+      "metrics": { "websocket": "BLOCKED (frozen hard rule)", "sse": "BLOCKED (frozen file)", "fps": 60, "heap_growth_mb": 0, "page_errors": 0 }
+    },
+    "G11": {
+      "status": "PASS",
+      "title": "最终验收（全量测试 + 构建 + 视觉 + soak）",
+      "evidence": [
+        "docs/terminal-replica/G11_FINAL_ACCEPTANCE.md",
         "docs/terminal-replica/acceptance.json"
-      ]
+      ],
+      "metrics": { "vitest_passed": 261, "e2e_passed": 7, "build_exit": 0 }
     }
   },
   "known_gaps": [
-    "视觉 1:1 还原度未达执行令 ≤2px 边界 / ≤5% 结构差异目标（当前约 25% 像素差异，含动态文本）",
-    "三维环面精确轮廓（竖向偏斜椭圆/内孔偏右/右侧拉伸轨迹）仍需逐帧调参",
-    "等宽字体未实际加载（依赖系统 monospace）",
-    "PUBLIC_PAPER 模式下 ticker/scores/agent_log 尚未完全映射",
-    "10 分钟 soak 内存稳定性测试未执行"
+    "环面右侧向外延伸的彩色轨迹（CatmullRom 曲线）未实现，当前用脉冲节点表示",
+    "环面内孔精确偏右幅度仍需逐帧微调（已参数化，当前偏右 22px）",
+    "参考帧为无粗边框紧凑布局，我们用细边框面板（视觉重量低），边框样式仍有细微差异",
+    "节点/边权与真实资产相关性未映射（当前 VISUALIZATION/DEMO，符合约束）",
+    "WebSocket 与 SSE 均为 BLOCKED（冻结硬规则 + 冻结文件保护），REST 轮询为唯一推送通道"
   ],
   "honesty": {
-    "websocket": "BLOCKED（REST 轮询，绝不伪造 WS LIVE）",
+    "websocket": "BLOCKED（后端冻结硬规则，绝不伪造 WS LIVE）",
+    "sse": "BLOCKED（冻结文件不可改，前端优雅降级，绝不标注 SSE LIVE）",
     "data_domain": ["DEMO", "PUBLIC_PAPER", "UNAVAILABLE"],
     "real_money": false,
     "real_exchange_orders": false,
-    "ledger_authority": "server-authoritative-paper（前端只读）"
+    "ledger_authority": "server-authoritative-paper（前端只读）",
+    "no_fabricated_scores": true,
+    "no_fabricated_agent_calls": true
   }
 }

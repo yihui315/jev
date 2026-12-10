@@ -61,7 +61,7 @@ export const MarketTicker = memo(function MarketTicker() {
           <span
             key={`${t.symbol}-${i}`}
             className={flash[t.symbol] === "up" ? "flash-up" : flash[t.symbol] === "down" ? "flash-down" : ""}
-            style={{ color: t.up ? "var(--red)" : "var(--cyan)", flex: "none" }}
+            style={{ color: t.up ? "var(--cyan)" : "var(--red)", flex: "none" }}
           >
             {t.symbol} {t.price} {t.up ? "+" : ""}{t.change_pct}%
           </span>

@@ -10,7 +10,7 @@
  *  - 金额为十进制字符串。
  *  - session 通过 POST /paper/session + same-origin cookie bootstrap。
  */
-import type { TerminalSnapshot } from "./contracts";
+import type { TerminalSnapshot, TickerItem, TradeRow } from "./contracts";
 
 const API_BASE = "/api/jev";
 
@@ -53,6 +53,47 @@ interface JevAccountEnvelope {
 }
 
 let sessionBootstrapped = false;
+
+/* —— G9 数据映射：从 JEV 真实端点映射 ticker 与 trades —— */
+
+/* Binance 24hr ticker → 统一 TickerItem（source=Binance REST, channel=REST_POLLING） */
+function mapTicker(payload: unknown): { items: TickerItem[]; source: string } {
+  const arr = Array.isArray(payload) ? payload : [];
+  const items: TickerItem[] = arr.map((t: Record<string, unknown>) => {
+    const price = Number(t.lastPrice ?? t.last ?? 0);
+    const chg = Number(t.priceChangePercent ?? t.changePercent ?? 0);
+    return {
+      symbol: String(t.symbol ?? "").replace("USDT", "/USDT"),
+      price: price >= 1 ? price.toFixed(2) : price.toFixed(6),
+      change_pct: chg.toFixed(2),
+      up: chg >= 0,
+    };
+  });
+  return { items, source: "binance:/ticker/24hr (REST_POLLING)" };
+}
+
+/* 服务端订单/成交投影 → 统一 TradeRow（source=server-authoritative projection） */
+function mapTrades(payload: unknown): TradeRow[] {
+  const data = (payload as { data?: { trades?: unknown[]; orders?: unknown[] } })?.data;
+  const trades = Array.isArray(data?.trades) ? data!.trades : [];
+  return trades.slice(0, 40).map((rawT: unknown, i: number) => {
+    const t = rawT as Record<string, unknown>;
+    const price = Number(t.price ?? t.avgPrice ?? 0);
+    const qty = Number(t.quantity ?? t.qty ?? 0);
+    return {
+      id: String(t.id ?? t.tradeId ?? t.confirmationId ?? `jev-t-${i}`),
+      ts: String(t.ts ?? t.time ?? t.filledAt ?? new Date().toISOString()),
+      symbol: String(t.symbol ?? "").replace("USDT", "/USDT"),
+      side: String(t.side ?? "BUY").toUpperCase() === "SELL" ? "SELL" : "BUY",
+      price: price >= 1 ? price.toFixed(2) : price.toFixed(6),
+      qty: qty.toFixed(6),
+      notional: (price * qty).toFixed(2),
+      fee: "0.00",
+      strategy_id: t.strategyId ? String(t.strategyId) : null,
+      status: String(t.status ?? "FILLED").toUpperCase(),
+    };
+  });
+}
 
 /* 从权威 summary/account 映射为统一 AccountState（数据可能在 data 信封内） */
 function mapAccount(env: JevAccountEnvelope): TerminalSnapshot["account"] {
@@ -121,6 +162,33 @@ export const realAdapter: RealAdapter = {
     const innerOk = raw.ok ?? raw.data?.ok ?? false;
     const account = innerOk ? mapAccount(raw) : null;
 
+    // G9: 并行拉取真实行情 ticker 与订单/成交投影（失败不阻断主快照）
+    let ticker: TickerItem[] = [];
+    let tickerSource = "UNAVAILABLE";
+    let trades: TradeRow[] = [];
+    let tradesSource = "UNAVAILABLE";
+    try {
+      const tk = await jevFetch<{ data?: unknown }>(
+        "/market/ticker?symbols=" + encodeURIComponent(JSON.stringify(["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "XRPUSDT", "ADAUSDT", "DOGEUSDT", "LINKUSDT"]))
+      );
+      const mapped = mapTicker(tk?.data ?? tk);
+      ticker = mapped.items;
+      tickerSource = mapped.source;
+    } catch {
+      ticker = [];
+      tickerSource = "UNAVAILABLE (market REST blocked)";
+    }
+    try {
+      const od = await jevFetch<{ data?: unknown }>("/paper/orders");
+      trades = mapTrades(od);
+      tradesSource = "/api/jev/paper/orders (server projection)";
+    } catch {
+      trades = [];
+      tradesSource = "UNAVAILABLE";
+    }
+
+    // G9: agent_log 与 scores 无真实数据源（agents=BLOCKED, strategies=NO_DATA），
+    // 明确标记 UNAVAILABLE，绝不伪造 Agent 执行结果或策略评分。
     return {
       meta: {
         snapshot_id: `jev-${now}`,
@@ -134,7 +202,7 @@ export const realAdapter: RealAdapter = {
       },
       account,
       positions: [],
-      trades: [],
+      trades,
       agent_log: [],
       risk: {
         trading_mode: "paper",
@@ -146,7 +214,7 @@ export const realAdapter: RealAdapter = {
         symbol_restricted: [],
         current_equity: account?.equity ?? "0",
       },
-      ticker: [],
+      ticker,
       scores: [],
     };
   },

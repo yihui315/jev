@@ -28,7 +28,7 @@ export const TorusAuxCharts = memo(function TorusAuxCharts() {
   }, [seq]);
 
   return (
-    <Panel title="TORUS AUX" badge="DIST" badgeClass="badge-paper" className="area-aux">
+    <Panel title="TORUS AUX" badge="DIST" badgeClass="badge-paper">
       <div style={{ display: "flex", height: "100%" }}>
         <svg width="50%" height="100%" viewBox="0 0 120 40" preserveAspectRatio="none" style={{ flex: 1 }}>
           <path d={curve} fill="none" stroke="var(--cyan)" strokeWidth={0.7} />

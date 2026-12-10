@@ -77,11 +77,11 @@ export const ExitSimulator = memo(function ExitSimulator() {
           ))}
         </svg>
         <div style={{ fontSize: "7px", color: "var(--text-dim)", marginLeft: 6, lineHeight: 1.5, flex: "none" }}>
-          <div style={{ color: "var(--cyan)" }}>止盈 +{UP}%</div>
-          <div style={{ color: "var(--red)" }}>止损 {DN}%</div>
-          <div>胜率 <span style={{ color: "var(--red)" }}>{winProb}%</span></div>
-          <div>亏损 <span style={{ color: "var(--cyan)" }}>{lossProb}%</span></div>
-          <div>期望 <span style={{ color: "var(--orange)" }}>+{expRet}%</span></div>
+          <div style={{ color: "var(--cyan)" }}>TP +{UP}%</div>
+          <div style={{ color: "var(--red)" }}>SL {DN}%</div>
+          <div>WIN <span style={{ color: "var(--cyan)" }}>{winProb}%</span></div>
+          <div>LOSS <span style={{ color: "var(--red)" }}>{lossProb}%</span></div>
+          <div>EV <span style={{ color: "var(--orange)" }}>+{expRet}%</span></div>
         </div>
       </div>
     </Panel>

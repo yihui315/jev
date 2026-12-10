@@ -59,7 +59,7 @@ export const QuantMetrics = memo(function QuantMetrics() {
   }, [equity]);
 
   return (
-    <Panel title="QUANT METRICS" badge="PERF" badgeClass="badge-ok" className="area-ladder">
+    <Panel title="QUANT METRICS" badge="PERF" badgeClass="badge-ok">
       <div style={{ position: "relative", height: "100%" }}>
         <svg width="100%" height="100%" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" style={{ display: "block" }}>
           <path d={areaPath} fill="rgba(166,156,203,0.18)" />
@@ -68,9 +68,9 @@ export const QuantMetrics = memo(function QuantMetrics() {
           <path d={toPath(equity)} fill="none" stroke="var(--cyan)" strokeWidth={0.8} />
         </svg>
         <div style={{ position: "absolute", top: 14, right: 3, fontSize: "7px", lineHeight: 1.4, textAlign: "right" }}>
-          <div style={{ color: "var(--cyan)" }}>■ 权益</div>
-          <div style={{ color: "var(--orange)" }}>■ 策略</div>
-          <div style={{ color: "var(--text-dim)" }}>■ 基准</div>
+          <div style={{ color: "var(--cyan)" }}>■ EQUITY</div>
+          <div style={{ color: "var(--orange)" }}>■ STRATEGY</div>
+          <div style={{ color: "var(--text-dim)" }}>■ BENCH</div>
           <div style={{ color: "var(--text)" }}>Sharpe 1.32</div>
           <div style={{ color: "var(--red)" }}>MDD -8.2%</div>
         </div>

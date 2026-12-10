@@ -40,14 +40,14 @@ export function Money({ value, color, prefix = "$" }: { value: string | number |
   return <span style={color ? { color } : undefined}>{text}</span>;
 }
 
-/* 带正负号的颜色（中国习惯：涨红跌绿） */
+/* 带正负号的颜色（西方终端习惯：正=青/绿，负=红，与参考帧一致） */
 export function Signed({ value, suffix = "%" }: { value: string | number | null | undefined; suffix?: string }) {
   if (value === null || value === undefined || value === "") {
     return <span style={{ color: "var(--text-dim)" }}>—</span>;
   }
   const n = Number(value);
   if (!Number.isFinite(n)) return <span style={{ color: "var(--text-dim)" }}>—</span>;
-  const color = n >= 0 ? "var(--red)" : "var(--cyan)";
+  const color = n >= 0 ? "var(--cyan)" : "var(--red)";
   const sign = n > 0 ? "+" : "";
   return <span style={{ color }}>{sign}{n.toFixed(2)}{suffix}</span>;
 }

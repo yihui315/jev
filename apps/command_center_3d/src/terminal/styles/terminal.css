@@ -1,6 +1,11 @@
 @import "./tokens.css";
 
-/* 终端复刻 — 全局样式 V1.0 */
+/* 终端复刻 — 全局样式 V2.0
+ *
+ * G7 修复：改用绝对定位精确放置 15 区域到参考帧坐标，消除 CSS Grid 嵌套
+ * flex 冲突导致的纯黑留白（左边缘 0-38px、右边缘 480-512px、header 顶部空白）。
+ * 坐标来自 layout.json（512×632 参考画布）。
+ */
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
 html, body, #terminal-root {
@@ -10,9 +15,11 @@ html, body, #terminal-root {
   color: var(--text);
   font-family: var(--font-mono);
   font-size: 10px;
-  line-height: 1.25;
+  line-height: 1.22;
   overflow: hidden;
   font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 .terminal-shell {
@@ -23,6 +30,7 @@ html, body, #terminal-root {
   align-items: center;
   justify-content: center;
   background: #05060a;
+  overflow: hidden;
 }
 
 /* 固定参考画布 512×632，等比缩放适配视口 */
@@ -33,22 +41,25 @@ html, body, #terminal-root {
   flex: none;
   background: var(--bg-main);
   transform-origin: center center;
-  display: grid;
-  grid-template-columns: 258px 254px;
-  grid-template-rows: 24px 12px 157px 232px 54px 141px 12px;
-  grid-template-areas:
-    "header header"
-    "ticker ticker"
-    "wallet edge"
-    "torus ladder"
-    "aux ladder"
-    "river tape"
-    "footer footer";
-  border: 1px solid var(--line);
   overflow: hidden;
 }
 
-/* 面板通用 */
+/* —— 15 区域绝对定位（layout.json 坐标） —— */
+/* 每个区域直接定位到参考帧坐标。用 !important 确保绝对定位优先于
+   .panel 的 position:relative（面板组件自身是 relative，必须被区域定位覆盖）。 */
+.area-header { position: absolute !important; left: 0; top: 0; width: 512px; height: 24px; }
+.area-ticker { position: absolute !important; left: 0; top: 24px; width: 512px; height: 12px; }
+.area-wallet { position: absolute !important; left: 0; top: 36px; width: 130px; height: 157px; }
+.area-entangle { position: absolute !important; left: 130px; top: 36px; width: 128px; height: 157px; }
+.area-edge { position: absolute !important; left: 258px; top: 36px; width: 254px; height: 157px; }
+.area-torus { position: absolute !important; left: 0; top: 193px; width: 258px; height: 232px; }
+.area-aux { position: absolute !important; left: 0; top: 425px; width: 258px; height: 54px; }
+.area-ladder { position: absolute !important; left: 258px; top: 193px; width: 254px; height: 286px; }
+.area-river { position: absolute !important; left: 0; top: 479px; width: 258px; height: 141px; }
+.area-tape { position: absolute !important; left: 258px; top: 479px; width: 254px; height: 141px; }
+.area-footer { position: absolute !important; left: 0; top: 620px; width: 512px; height: 12px; }
+
+/* 面板通用：细边框 + 低视觉重量（参考帧无粗边框） */
 .panel {
   position: relative;
   background: var(--bg-panel);
@@ -56,6 +67,10 @@ html, body, #terminal-root {
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  width: 100%;
+  height: 100%;
+  flex: 1 1 0;
+  min-height: 0;
 }
 
 .panel-title {
@@ -63,13 +78,14 @@ html, body, #terminal-root {
   align-items: center;
   justify-content: space-between;
   padding: 1px 3px;
-  font-size: 8px;
-  letter-spacing: 0.04em;
+  font-size: 7.5px;
+  letter-spacing: 0.03em;
   color: var(--text-dim);
   text-transform: uppercase;
   border-bottom: var(--border-width) solid var(--line);
   white-space: nowrap;
   flex: none;
+  line-height: 1.4;
 }
 
 .panel-body {
@@ -81,7 +97,7 @@ html, body, #terminal-root {
 
 /* 状态徽标 */
 .badge {
-  font-size: 7px;
+  font-size: 6.5px;
   padding: 0 2px;
   line-height: 1.4;
   letter-spacing: 0.03em;
@@ -98,19 +114,6 @@ html, body, #terminal-root {
 @keyframes flash-down { 0% { color: var(--red); } 100% { color: var(--text); } }
 .flash-up { animation: flash-up var(--t-flash) ease-out; }
 .flash-down { animation: flash-down var(--t-flash) ease-out; }
-
-/* 网格区域映射 */
-.area-header { grid-area: header; }
-.area-ticker { grid-area: ticker; }
-.area-wallet { grid-area: wallet; }
-.area-entangle { grid-area: entangle; }
-.area-edge { grid-area: edge; }
-.area-torus { grid-area: torus; }
-.area-aux { grid-area: aux; }
-.area-ladder { grid-area: ladder; }
-.area-river { grid-area: river; }
-.area-tape { grid-area: tape; }
-.area-footer { grid-area: footer; }
 
 /* 移动端：分区放大/滚动（保留原图模式） */
 @media (max-width: 512px) {

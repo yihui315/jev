@@ -15,9 +15,25 @@ const AGENT_COLOR: Record<string, string> = {
 export const AgentLog = memo(function AgentLog() {
   const { state } = useTerminal();
   const log = state.snapshot.agent_log.slice(0, 8);
+  const isPaper = state.snapshot.meta.mode === "PUBLIC_PAPER";
+  const badge = isPaper ? "UNAVAILABLE" : "DEMO";
+  const badgeClass = isPaper ? "badge-err" : "badge-demo";
+
+  // G9: PUBLIC_PAPER 下无真实 Agent 执行源（agents=BLOCKED），明确显示 UNAVAILABLE
+  if (log.length === 0) {
+    return (
+      <Panel title="AGENT LOG" badge={badge} badgeClass={badgeClass}>
+        <div style={{ padding: "4px 6px", fontSize: "7px", color: "var(--text-dim)", lineHeight: 1.6 }}>
+          <div>AGENT EXECUTION LOG UNAVAILABLE</div>
+          <div style={{ color: "var(--text-dim)" }}>source: /api/jev/agents/status → BLOCKED</div>
+          <div style={{ color: "var(--text-dim)" }}>no fabricated agent calls</div>
+        </div>
+      </Panel>
+    );
+  }
 
   return (
-    <Panel title="AGENT LOG" badge={state.snapshot.meta.mode === "DEMO" ? "DEMO" : "LIVE"} badgeClass={state.snapshot.meta.mode === "DEMO" ? "badge-demo" : "badge-live"} className="area-tape">
+    <Panel title="AGENT LOG" badge={badge} badgeClass={badgeClass}>
       <div style={{ padding: "1px 3px" }}>
         {log.map((l) => (
           <div
