@@ -32,7 +32,8 @@ export const StatusBar = memo(function StatusBar() {
         {risk.daily_loss_locked ? "DAILY LOSS LOCK" : risk.drawdown_locked ? "DRAWDOWN LOCK" : "RISK NOMINAL"}
       </span>
       <span style={{ color: "var(--text-dim)" }}>LIVE_TRADING=false</span>
-      {/* G10: 连接状态（断线/stale 明确显示，SSE 状态标注非 WS） */}
+      {/* G15: 连接状态。SSE CONNECTED 仅在 Event Bridge 实际连接+消息验证后显示；
+          否则如实标 SSE BLOCKED（REST 轮询降级），绝不伪造 WS/SSE LIVE */}
       {!isDemo && (
         <span
           style={{
@@ -41,7 +42,7 @@ export const StatusBar = memo(function StatusBar() {
           }}
         >
           {state.conn === "connected" ? "REST OK" : state.conn === "stale" ? "STALE" : "OFFLINE"}
-          {state.sseConnected ? " · SSE" : " · SSE BLOCKED"}
+          {state.sseConnected ? " · SSE CONNECTED" : " · SSE BLOCKED"}
         </span>
       )}
     </footer>

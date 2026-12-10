@@ -142,8 +142,9 @@ export function TerminalProvider({
     };
   }, [useReal, pollMs]);
 
-  // SSE 状态订阅（G10：尝试 /api/jev/events；后端冻结不支持 SSE 时优雅降级为
-  // 纯 REST 轮询，明确标记 SSE BLOCKED，绝不伪造 WS/SSE LIVE）
+  // SSE 状态订阅（G15：连接独立 Event Bridge 4792 的 /events；
+  // Event Bridge 不可用时优雅降级为纯 REST 轮询，明确标记 SSE BLOCKED，
+  // 绝不伪造 WS/SSE LIVE。事件流为 REST 轮询生成，非原生推送。）
   useEffect(() => {
     if (!useReal) return;
     let es: EventSource | null = null;
@@ -153,21 +154,31 @@ export function TerminalProvider({
 
     const connect = () => {
       if (closed || failed) return;
-      es = new EventSource("/api/jev/events");
+      // Event Bridge 独立只读服务（4792），CORS 已开放
+      es = new EventSource("http://127.0.0.1:4792/events");
       es.onopen = () => dispatch({ type: "SET_SSE", connected: true });
+      // 收到任意事件（snapshot/ticker/account/heartbeat）→ 触发重新拉快照（快照重同步）
       es.onmessage = () => {
         realAdapter.fetchSnapshot().then((snap) => {
           dispatch({ type: "SET_SNAPSHOT", snapshot: snap, conn: "connected" });
         }).catch(() => {});
       };
+      // 命名事件（hello/snapshot/ticker/account/heartbeat）
+      const onNamed = () => {
+        realAdapter.fetchSnapshot().then((snap) => {
+          dispatch({ type: "SET_SNAPSHOT", snapshot: snap, conn: "connected" });
+        }).catch(() => {});
+      };
+      es.addEventListener("snapshot", onNamed);
+      es.addEventListener("ticker", onNamed);
+      es.addEventListener("account", onNamed);
       es.onerror = () => {
         dispatch({ type: "SET_SSE", connected: false });
         es?.close();
         es = null;
-        // 后端冻结不支持 SSE（404/403）→ 停止重连，降级纯 REST
-        // 网络瞬时错误则指数退避重连一次，之后放弃
+        // Event Bridge 不可达 → 停止重连，降级纯 REST（明确标记 BLOCKED）
         if (reconnect) {
-          failed = true; // 第二次失败即放弃，明确标记 BLOCKED
+          failed = true;
           return;
         }
         reconnect = window.setTimeout(connect, 3000);
