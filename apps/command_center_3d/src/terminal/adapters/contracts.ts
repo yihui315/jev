@@ -102,6 +102,37 @@ export interface TerminalSnapshot {
   risk: RiskState;
   ticker: TickerItem[];
   scores: ScoreRow[];
+  /** G14: 资产相关性矩阵（真实历史收益序列计算的 Pearson 相关系数） */
+  correlation?: CorrelationMatrix | null;
+}
+
+/* —— G14 行情数据质量与多源抽象 —— */
+export type MarketSourceId = "binance" | "okx" | "bybit" | "kraken" | "coinbase";
+export type MarketSourceStatus = "LIVE" | "BLOCKED" | "UNAVAILABLE" | "DEGRADED";
+
+export interface MarketSourceInfo {
+  id: MarketSourceId;
+  status: MarketSourceStatus;
+  note: string;          // 地域限制/网络不可达原因
+  latency_ms: number | null;
+  last_checked: string;
+}
+
+export interface CorrelationMatrix {
+  symbols: string[];                       // 资产列表
+  matrix: number[][];                      // [i][j] Pearson 相关系数
+  source: string;                          // 数据来源（klines 端点）
+  computed_at: string;
+  window: string;                          // 相关性窗口（如 "1h x 48"）
+  is_real: boolean;                        // 是否真实历史收益序列（非合成）
+}
+
+/* G14: MarketDataProvider 接口 — 多源适配的统一抽象 */
+export interface MarketDataProvider {
+  id: MarketSourceId;
+  status: MarketSourceStatus;
+  fetchTicker(symbols: string[]): Promise<TickerItem[]>;
+  fetchKlines(symbol: string, interval: string, limit: number): Promise<number[][]>;
 }
 
 /* 后端契约（对接 /api/jev 时使用，与现有 JEV paper 契约一致） */

@@ -10,7 +10,7 @@
  *  - 金额为十进制字符串。
  *  - session 通过 POST /paper/session + same-origin cookie bootstrap。
  */
-import type { TerminalSnapshot, TickerItem, TradeRow } from "./contracts";
+import type { TerminalSnapshot, TickerItem, TradeRow, CorrelationMatrix, MarketDataProvider, MarketSourceId, MarketSourceStatus } from "./contracts";
 
 const API_BASE = "/api/jev";
 
@@ -95,8 +95,123 @@ function mapTrades(payload: unknown): TradeRow[] {
   });
 }
 
-/* 从权威 summary/account 映射为统一 AccountState（数据可能在 data 信封内） */
-function mapAccount(env: JevAccountEnvelope): TerminalSnapshot["account"] {
+/* —— G14 真实行情与数据质量：MarketDataProvider 多源抽象 —— */
+
+/* 可用的公开行情源（按地域可达性排序；当前环境仅 Binance data-api 可达） */
+const MARKET_SOURCES: { id: MarketSourceId; base: string; note: string }[] = [
+  { id: "binance", base: "https://data-api.binance.vision/api/v3", note: "Binance 公开数据源（当前环境可达，主源）" },
+  { id: "okx", base: "https://www.okx.com/api/v5", note: "OKX 公开 API" },
+  { id: "bybit", base: "https://api.bybit.com/v5", note: "Bybit 公开 API" },
+  { id: "kraken", base: "https://api.kraken.com/0/public", note: "Kraken 公开 API" },
+  { id: "coinbase", base: "https://api.coinbase.com/v2", note: "Coinbase 公开 API" },
+];
+
+/* 行情源状态缓存（探测一次，避免每次快照都探测所有源） */
+const sourceStatus = new Map<MarketSourceId, { status: MarketSourceStatus; latency: number | null; checked: string }>();
+
+async function probeSource(id: MarketSourceId, base: string): Promise<{ status: MarketSourceStatus; latency: number | null }> {
+  const cached = sourceStatus.get(id);
+  if (cached && Date.now() - new Date(cached.checked).getTime() < 300_000) {
+    return { status: cached.status, latency: cached.latency };
+  }
+  const started = performance.now();
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 5000);
+    // 仅探测公开 ticker 端点（只读，无需 API key）
+    const probeUrl = id === "binance" ? `${base}/ticker/price?symbol=BTCUSDT`
+      : id === "okx" ? `${base}/market/ticker?instId=BTC-USDT`
+      : id === "bybit" ? `${base}/market/tickers?category=spot&symbol=BTCUSDT`
+      : id === "kraken" ? `${base}/Ticker?pair=XBTUSD`
+      : `${base}/prices/BTC-USD/spot`;
+    const res = await fetch(probeUrl, { signal: ctrl.signal });
+    clearTimeout(timer);
+    const latency = Math.round(performance.now() - started);
+    const status: MarketSourceStatus = res.ok ? "LIVE" : "DEGRADED";
+    sourceStatus.set(id, { status, latency, checked: new Date().toISOString() });
+    return { status, latency };
+  } catch {
+    // 网络不可达/地域限制/超时 → BLOCKED（不绕过，不伪造）
+    sourceStatus.set(id, { status: "BLOCKED", latency: null, checked: new Date().toISOString() });
+    return { status: "BLOCKED", latency: null };
+  }
+}
+
+/* Binance MarketDataProvider（唯一当前可达源，作为主源） */
+export const binanceProvider: MarketDataProvider = {
+  id: "binance",
+  status: "LIVE",
+  async fetchTicker(symbols: string[]) {
+    const res = await jevFetch<{ data?: unknown }>(
+      "/market/ticker?symbols=" + encodeURIComponent(JSON.stringify(symbols))
+    );
+    return mapTicker(res?.data ?? res).items;
+  },
+  async fetchKlines(symbol: string, interval: string, limit: number) {
+    const res = await jevFetch<{ data?: unknown }>(
+      `/market/klines?symbol=${encodeURIComponent(symbol)}&interval=${interval}&limit=${limit}`
+    );
+    const arr = Array.isArray(res?.data) ? res.data : [];
+    return arr.map((k) => (Array.isArray(k) ? k.map(Number) : []));
+  },
+};
+
+/* —— G14：真实资产相关性（Pearson 相关系数，基于真实历史收益序列） —— */
+
+/**
+ * 用 klines 收盘价序列计算资产的日志收益率，再算 Pearson 相关系数。
+ * 这是真实历史收益序列（REAL），非合成动画数据。
+ */
+function pearson(a: number[], b: number[]): number {
+  const n = Math.min(a.length, b.length);
+  if (n < 2) return 0;
+  const ma = a.slice(0, n).reduce((s, v) => s + v, 0) / n;
+  const mb = b.slice(0, n).reduce((s, v) => s + v, 0) / n;
+  let cov = 0, va = 0, vb = 0;
+  for (let i = 0; i < n; i++) {
+    const da = a[i] - ma, db = b[i] - mb;
+    cov += da * db; va += da * da; vb += db * db;
+  }
+  const denom = Math.sqrt(va * vb);
+  return denom === 0 ? 0 : cov / denom;
+}
+
+async function computeCorrelationMatrix(symbols: string[], interval = "1h", limit = 48): Promise<CorrelationMatrix | null> {
+  try {
+    // 拉取每个资产的 klines 收盘价，算日志收益率序列
+    const closeSeries = new Map<string, number[]>();
+    for (const sym of symbols) {
+      try {
+        const klines = await binanceProvider.fetchKlines(sym, interval, limit);
+        const closes = klines.map((k) => k[4]).filter((v) => Number.isFinite(v) && v > 0);
+        if (closes.length < 8) continue;
+        // 日志收益率
+        const rets: number[] = [];
+        for (let i = 1; i < closes.length; i++) rets.push(Math.log(closes[i] / closes[i - 1]));
+        closeSeries.set(sym, rets);
+      } catch {
+        /* 单个资产失败不阻断整体 */
+      }
+    }
+    const validSymbols = [...closeSeries.keys()];
+    if (validSymbols.length < 2) return null;
+    const matrix: number[][] = validSymbols.map((s1) =>
+      validSymbols.map((s2) => (s1 === s2 ? 1 : pearson(closeSeries.get(s1)!, closeSeries.get(s2)!)))
+    );
+    return {
+      symbols: validSymbols,
+      matrix,
+      source: "/api/jev/market/klines (Binance REST, 真实历史收益序列)",
+      computed_at: new Date().toISOString(),
+      window: `${interval} x ${limit}`,
+      is_real: true,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/* 从权威 summary/account 映射为统一 AccountState（数据可能在 data 信封内） */function mapAccount(env: JevAccountEnvelope): TerminalSnapshot["account"] {
   const inner = (env.data ?? env) as Record<string, unknown>;
   const acct = (inner.account ?? env.account ?? {}) as Record<string, unknown>;
   const sum = (inner.summary ?? env.summary ?? {}) as Record<string, unknown>;
@@ -187,6 +302,18 @@ export const realAdapter: RealAdapter = {
       tradesSource = "UNAVAILABLE";
     }
 
+    // G14: 并行计算真实资产相关性（基于 klines 历史收益序列，非合成）
+    // 与行情源状态探测（多源可达性，仅 Binance 可达时其余标记 BLOCKED）
+    const [correlation] = await Promise.all([
+      computeCorrelationMatrix(["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "XRPUSDT", "ADAUSDT"]).catch(() => null),
+      // 行情源探测（后台，不阻塞快照）
+      (async () => {
+        for (const s of MARKET_SOURCES) {
+          if (s.id !== "binance") void probeSource(s.id, s.base);
+        }
+      })(),
+    ]);
+
     // G9: agent_log 与 scores 无真实数据源（agents=BLOCKED, strategies=NO_DATA），
     // 明确标记 UNAVAILABLE，绝不伪造 Agent 执行结果或策略评分。
     return {
@@ -216,6 +343,7 @@ export const realAdapter: RealAdapter = {
       },
       ticker,
       scores: [],
+      correlation,
     };
   },
 
