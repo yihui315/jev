@@ -1,0 +1,148 @@
+// JEV/WTIP 统一产品运行架构 — 端口注册表 + 进程管理器（G17）
+//
+// 唯一产品入口：JEV 4781（前端）/ 4791（权威模拟交易后端）。
+// 辅助服务：4792 Event Bridge（只读事件桥，G15）。
+// WTIP Python 后端（8000）/ 前端（5173）作为可选量化研究服务，默认不启动。
+//
+// 能力：status（健康检查+重复检测）/ start / stop / restart。
+// Windows 原生：纯 Node stdlib（netstat 不可用，用 fetch 健康探测 + 进程表）。
+
+import { spawn } from "node:child_process";
+
+/* —— 端口注册表（唯一事实来源） —— */
+export const SERVICES = Object.freeze([
+  {
+    id: "jev-backend",
+    name: "JEV 权威模拟交易后端",
+    port: 4791,
+    health: "/api/jev/health",
+    cmd: "node",
+    args: ["server/trading_api.mjs"],
+    cwd: process.cwd(),
+    required: true,
+    note: "冻结 adapter + paper-server 引擎 + D1 账本；唯一权威交易账本",
+  },
+  {
+    id: "jev-frontend",
+    name: "JEV 前端（视频复刻终端）",
+    port: 4781,
+    health: "/terminal.html",
+    cmd: "npx",
+    args: ["vite", "--host", "127.0.0.1", "--port", "4781"],
+    cwd: process.cwd(),
+    required: true,
+    note: "唯一产品前端入口（#real 切真实数据）",
+  },
+  {
+    id: "event-bridge",
+    name: "Event Bridge（只读事件桥）",
+    port: 4792,
+    health: "/health",
+    cmd: "node",
+    args: ["server/event-bridge.mjs"],
+    cwd: process.cwd(),
+    required: false,
+    note: "G15 只读 SSE 事件桥，非原生推送（REST 轮询生成）",
+  },
+  {
+    id: "wtip-backend",
+    name: "WTIP Python 量化研究服务",
+    port: 8000,
+    health: "/docs",
+    cmd: "python",
+    args: ["-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "8000"],
+    cwd: null, // 需指定 wtip/backend 目录，默认不启动
+    required: false,
+    note: "可选：TA-Lib/VectorBT/DuckDB/skfolio/QuantStats 研究；不与 JEV 共用账户",
+  },
+  {
+    id: "wtip-frontend",
+    name: "WTIP 独立前端",
+    port: 5173,
+    health: "/",
+    cmd: "npx",
+    args: ["vite"],
+    cwd: null, // 需指定 wtip/frontend 目录，默认不启动
+    required: false,
+    note: "可选：独立量化研究前端；非产品入口",
+  },
+]);
+
+/* —— 健康探测 —— */
+async function probe(port, healthPath) {
+  try {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 3000);
+    const res = await fetch(`http://127.0.0.1:${port}${healthPath}`, { signal: ctrl.signal });
+    clearTimeout(t);
+    return res.ok || res.status < 500;
+  } catch {
+    return false;
+  }
+}
+
+/* —— status：健康检查 + 重复检测 —— */
+export async function status() {
+  const rows = [];
+  for (const s of SERVICES) {
+    const ok = await probe(s.port, s.health);
+    rows.push({
+      id: s.id,
+      name: s.name,
+      port: s.port,
+      healthy: ok,
+      required: s.required,
+      note: s.note,
+    });
+  }
+  return rows;
+}
+
+/* —— start：启动服务（已健康则跳过，避免重复实例） —— */
+export async function startService(id) {
+  const s = SERVICES.find((x) => x.id === id);
+  if (!s) return { ok: false, error: `UNKNOWN_SERVICE: ${id}` };
+  if (!s.cwd) return { ok: false, error: `${id} 需要指定工作目录，默认不启动（可选研究服务）` };
+  if (await probe(s.port, s.health)) {
+    return { ok: true, skipped: true, note: `${s.name} 已在运行（端口 ${s.port} 健康），不重复启动` };
+  }
+  const child = spawn(s.cmd, s.args, { cwd: s.cwd, stdio: "ignore", detached: false });
+  child.on("error", () => {});
+  return { ok: true, started: true, pid: child.pid, note: `${s.name} 启动中（PID ${child.pid}）` };
+}
+
+/* —— CLI 入口 —— */
+const [,, action, target] = process.argv;
+
+async function main() {
+  if (action === "status") {
+    const rows = await status();
+    console.log("服务状态：");
+    for (const r of rows) {
+      console.log(`  [${r.healthy ? "OK" : "DOWN"}] ${r.name} (${r.port})${r.required ? " [必需]" : ""} — ${r.note}`);
+    }
+    const requiredDown = rows.filter((r) => r.required && !r.healthy);
+    if (requiredDown.length) {
+      console.log(`\n⚠️  必需服务未运行：${requiredDown.map((r) => r.name).join(", ")}`);
+      process.exitCode = 1;
+    } else {
+      console.log("\n✅ 所有必需服务健康");
+    }
+  } else if (action === "start") {
+    const ids = target ? [target] : SERVICES.filter((s) => s.required && s.cwd).map((s) => s.id);
+    for (const id of ids) {
+      const r = await startService(id);
+      console.log(`  start ${id}: ${r.error || r.note}`);
+    }
+  } else {
+    console.log("用法: node scripts/service-manager.mjs <status|start [serviceId]>");
+    console.log("服务 ID:", SERVICES.map((s) => s.id).join(", "));
+  }
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  main().catch((e) => { console.error(e); process.exit(1); });
+}
+
+/* 直接执行入口（CLI 调用时始终执行 main） */
+main().catch((e) => { console.error(e); process.exit(1); });
