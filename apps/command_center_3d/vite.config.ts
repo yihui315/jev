@@ -41,6 +41,7 @@ export default defineConfig({
       input: {
         main: "index.html",
         trading: "trading.html",
+        terminal: "terminal.html",
       },
       output: {
         /**
@@ -139,6 +140,8 @@ export default defineConfig({
       "server/ai/provider-gateway/tests/**/*.test.mjs",
       "server/ai/real-backends/tests/**/*.test.mjs",
       "server/ai/supervisor/tests/**/*.test.mjs",
+      // 终端复刻的 Playwright 测试（@playwright/test），非 vitest 套件。
+      "src/terminal/tests/**/*.spec.ts",
     ],
   },
 });

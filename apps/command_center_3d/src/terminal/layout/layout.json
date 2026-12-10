@@ -1,0 +1,30 @@
+{
+  "schema": "wtip-terminal-layout-v1",
+  "referenceCanvas": { "width": 512, "height": 632, "aspect": 0.8101 },
+  "designCanvas": { "width": 1536, "height": 1896, "scale": 3 },
+  "grid": {
+    "columns": [0, 130, 258, 512],
+    "columnWidths": [130, 128, 254],
+    "rows": [0, 24, 36, 193, 425, 479, 620, 632],
+    "rowHeights": [24, 12, 157, 232, 54, 141, 12]
+  },
+  "regions": [
+    { "id": "header", "x": 0, "y": 0, "w": 512, "h": 24, "content": "标题/标志/模式/PNL/FILLS/AVG EDGE/SHARPE/UTC" },
+    { "id": "live-ticker", "x": 0, "y": 24, "w": 512, "h": 12, "content": "红色 LIVE FEED + 连续价格 ticker" },
+    { "id": "wallet", "x": 0, "y": 36, "w": 130, "h": 157, "content": "收益/余额/成交命中统计/红青矩阵" },
+    { "id": "payout-matrix", "x": 0, "y": 36, "w": 130, "h": 157, "content": "红青格阵（与 wallet 同区，上/下或叠加）" },
+    { "id": "entanglement", "x": 130, "y": 36, "w": 128, "h": 157, "content": "小统计/圆形网络/底部散点" },
+    { "id": "edge-oscillator", "x": 258, "y": 36, "w": 254, "h": 78, "content": "多线/青色面积/右侧关键指标" },
+    { "id": "exit-simulator", "x": 258, "y": 114, "w": 254, "h": 79, "content": "蒙特卡洛路径/上下障碍/右侧统计" },
+    { "id": "fairp-torus", "x": 0, "y": 193, "w": 258, "h": 232, "content": "三维白紫纤维环面/左侧指标/右侧轨迹" },
+    { "id": "torus-aux", "x": 0, "y": 425, "w": 258, "h": 54, "content": "微型曲线 + 紫色分布直方图" },
+    { "id": "score-ladder", "x": 258, "y": 193, "w": 254, "h": 132, "content": "8行分数/置信风险条/迷你曲线/收益" },
+    { "id": "quant-metrics", "x": 258, "y": 325, "w": 254, "h": 99, "content": "多条收益曲线/紫色填充/右侧图例" },
+    { "id": "score-mix", "x": 258, "y": 424, "w": 254, "h": 55, "content": "青橙直方图/散点" },
+    { "id": "match-river", "x": 0, "y": 479, "w": 258, "h": 141, "content": "顶部四类微图/下部多色堆叠柱" },
+    { "id": "trade-tape", "x": 258, "y": 479, "w": 254, "h": 72, "content": "红青气泡/交易列表/价格标记" },
+    { "id": "agent-log", "x": 258, "y": 551, "w": 254, "h": 69, "content": "时间/彩色 Agent 标签/事件描述" },
+    { "id": "footer", "x": 0, "y": 620, "w": 512, "h": 12, "content": "PAPER/策略/风控状态/警戒信息" }
+  ],
+  "notes": "坐标来自参考帧 512×632 的逐帧估读（执行令 V1.0 第2节），关键边界 y=24/36/193/479/620 与 x=130/258 已通过像素亮度突变交叉验证。wallet 与 payout-matrix 在参考图中为同一左上区域（130×157）内的上下堆叠。"
+}

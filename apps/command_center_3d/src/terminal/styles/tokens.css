@@ -1,0 +1,43 @@
+/*
+ * WTIP / JEV 终端复刻 — 视觉 tokens V1.0
+ * 颜色值来自执行令第 2 节（参考帧统计得到的初始设计值，需叠图后微调）。
+ * 所有面板背景/线条/文字/强调色均从这里读取，禁止在组件内硬编码颜色。
+ */
+:root {
+  /* 背景与面板 */
+  --bg-main: #0B0C15;        /* 主背景（参考帧最常见 RGB） */
+  --bg-panel: #0D0E17;       /* 面板背景 */
+  --line: #242638;           /* 面板边框/网格线 */
+  --line-soft: #1a1c2b;      /* 低亮度网格线 */
+
+  /* 文字 */
+  --text: #B0B8C8;           /* 正文 */
+  --text-dim: #687185;       /* 低亮度文字 */
+  --text-bright: #E8EEFC;    /* 高亮数字/标题 */
+
+  /* 语义色 */
+  --cyan: #3DC8D9;           /* 正向/买/上涨 */
+  --red: #B4474E;            /* 负向/卖/下跌/风险 */
+  --orange: #D3A34A;         /* 警戒/稀有高亮 */
+  --purple: #A69CCB;         /* 紫/相关/中性 */
+  --torus: #C8C0E4;          /* 环面纤维主色 */
+
+  /* 半透明叠加（面积图/发光） */
+  --cyan-glow: rgba(61, 200, 217, 0.25);
+  --purple-glow: rgba(166, 156, 203, 0.22);
+  --red-glow: rgba(180, 71, 78, 0.22);
+
+  /* 字体 */
+  --font-mono: "JetBrains Mono", "SFMono-Regular", "Consolas", "Roboto Mono",
+    "Menlo", monospace;
+
+  /* 尺寸（设计画布 1536×1896 下，1px 边框等） */
+  --border-width: 1px;
+  --gap: 2px;
+  --radius: 0px;             /* 禁止大圆角 */
+
+  /* 动画时长 */
+  --t-flash: 300ms;          /* 数字局部闪烁 */
+  --t-ease: 280ms;           /* 金额缓动 */
+  --t-transition: 200ms;     /* 单元格颜色过渡 */
+}
