@@ -19,13 +19,23 @@ export const AgentLog = memo(function AgentLog() {
   const badge = isPaper ? "UNAVAILABLE" : "DEMO";
   const badgeClass = isPaper ? "badge-err" : "badge-demo";
 
-  // G9: PUBLIC_PAPER 下无真实 Agent 执行源（agents=BLOCKED），明确显示 UNAVAILABLE
+  // G9/G16: PUBLIC_PAPER 下无真实 Agent 执行源（agents=BLOCKED），
+  // 明确显示 UNAVAILABLE + 七类角色状态（MiniMax 唯一 callable 但 IDLE）
   if (log.length === 0) {
     return (
       <Panel title="AGENT LOG" badge={badge} badgeClass={badgeClass}>
-        <div style={{ padding: "4px 6px", fontSize: "7px", color: "var(--text-dim)", lineHeight: 1.6 }}>
+        <div style={{ padding: "3px 6px", fontSize: "7px", color: "var(--text-dim)", lineHeight: 1.5 }}>
           <div>AGENT EXECUTION LOG UNAVAILABLE</div>
-          <div style={{ color: "var(--text-dim)" }}>source: /api/jev/agents/status → BLOCKED</div>
+          <div style={{ marginTop: 2 }}>7 roles · status:</div>
+          {["Coordinator", "Market Analyst", "Strategy Researcher", "Portfolio Analyst", "Risk Reviewer", "Execution Monitor", "Post Trade Analyst"].map((r) => (
+            <div key={r} style={{ display: "flex", justifyContent: "space-between" }}>
+              <span>{r}</span>
+              <span style={{ color: "var(--text-dim)" }}>IDLE</span>
+            </div>
+          ))}
+          <div style={{ marginTop: 2, color: "var(--text-dim)" }}>
+            provider: MiniMax M3 (callable) · others UNAVAILABLE
+          </div>
           <div style={{ color: "var(--text-dim)" }}>no fabricated agent calls</div>
         </div>
       </Panel>
