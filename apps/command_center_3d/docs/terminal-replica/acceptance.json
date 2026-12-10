@@ -5,7 +5,8 @@
   "repo": "jev_quantproof",
   "branch": "feat/jev-terminal-video-replica",
   "baseline_commit": "87fa1b5d3a8d745a0271d4d39cc4ef83721a9091",
-  "head_commit": "4746356c7b67328c05dac8fa71fb4b0871f5e66f",
+  "source_commit": "a378d557d8630044447c819edfbdd53710a89e5b",
+  "head_commit": "a378d557d8630044447c819edfbdd53710a89e5b",
   "stages": {
     "G0": {
       "status": "PASS",
@@ -61,7 +62,7 @@
       "evidence": [
         "src/terminal/three/FairPTorus.tsx",
         "docs/terminal-replica/G8_TORUS.md",
-        "docs/terminal-replica/screenshots/terminal_20s.webm"
+        "docs/terminal-replica/screenshots/page@400d3b70bf3cbf95ca8bb907eee23650.webm"
       ],
       "metrics": { "canvas_size": "256x217", "torus_center_offset_px": 22, "fps": 60 }
     },

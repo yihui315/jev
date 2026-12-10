@@ -1,0 +1,43 @@
+{
+  "schema": "wtip-v1.0-rc1-release-manifest-v1",
+  "generated_utc": "2026-12-11T00:00:00Z",
+  "project": "JEV // TRADING SYSTEM — Terminal Replica (WTIP V1.0-RC1)",
+  "repo": "yihui315/jev",
+  "branch": "feat/jev-terminal-video-replica",
+  "source_commit": "a378d557d8630044447c819edfbdd53710a89e5b",
+  "baseline_commit": "87fa1b5d3a8d745a0271d4d39cc4ef83721a9091",
+  "remote": "https://github.com/yihui315/jev.git",
+  "push_verified": {
+    "method": "git ls-remote",
+    "remote_sha": "a378d557d8630044447c819edfbdd53710a89e5b",
+    "local_sha": "a378d557d8630044447c819edfbdd53710a89e5b",
+    "consistent": true
+  },
+  "bundle": {
+    "path": "docs/terminal-replica/release/wtip-v1.0-rc1.bundle",
+    "ref": "refs/heads/feat/jev-terminal-video-replica",
+    "sha256": "502eee5680e4c9da792a606b97d8e8c02d7762c56862b19a0d7080342ff997f2",
+    "complete_history": true
+  },
+  "sensitive_scan": {
+    "result": "CLEAN",
+    "note": "待推送 3 个提交（87fa1b5/4746356/a378d55）无真实 API Key/Token/私钥。命中的 secrets.* 引用属更早已推送历史且为 GitHub Actions 占位符 + ci-synthetic 合成测试密码。"
+  },
+  "evidence": {
+    "G7_VISUAL.md": "1a1a999961f2e4ab50a351591ed2ea8265e176e47dbfed6a5daec9a1a48a5207",
+    "G8_TORUS.md": "90aabbfbf59c2324b626e6434b8927bedc5882b8a1a8b680c6dc349ecdbce821",
+    "G9_DATA_INTEGRATION.md": "7a2cc04410a96223f96dafee621e19f9c28899dc51754a6f1a98441b4964f170",
+    "G10_STABILITY.md": "0dd29d96f0395238b9ee3dc6243349c32298508ff1d693cc0d70c1d9115ac309",
+    "G11_FINAL_ACCEPTANCE.md": "91e0f7cdf0f85621ff99890dae981c12d2aafc405d256ff3807a79ef4ccb8690",
+    "acceptance.json": "0b5bf7394fe8bfabad4e9b99a0d2aed3811b460d27a4a633409fceacbb456684",
+    "soak_result.json": "b6ac8cf660189e50efec5cca5623fe6a0d5bb465ef5a81e788ee4d0501c7d0d8",
+    "compare/actual.png": "ad8dba7e09830e9be2fa35fb1dd870b1a79acbed0a4af0c4b83cd66de09b01e1",
+    "compare/clean_reference.png": "0c77d1e184771efc147e683f4dfdf11f3d3b57c0eaa929e1a588cd9db7774431",
+    "compare/diff.png": "47553f8172353eb7d6f00e76935d730c56e56cb861b6f80c8d44238793bd6510",
+    "compare/overlay.png": "04f545f6a3c6d8c7c0fe7880f8a130cca1436dbe0374c1d0a95c575e341eb831",
+    "compare/torus_only.png": "e8502f60cd298330a30d4ee800b2ba241282d27ba46f8a437015d236228564c9",
+    "playwright/actual.png": "468f6dcef994960b610bc85deb7c2e7b17c09cbca0dbf7fa05b9c37e4a4c4c01",
+    "screenshots/page@400d3b70bf3cbf95ca8bb907eee23650.webm": "6b1bb56bc1d2493f03c93e6b8c05358e29c19a4122bff495bc9f4499f55fe5e6",
+    "screenshots/page@731e578eb0ca5b5449f42034a2d4234f.webm": "efd9dc17f130f37874beed0f3aa257bc9c0d0d267721617020b78bf2fc950df3"
+  }
+}
