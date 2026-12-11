@@ -208,14 +208,14 @@ REST: 全 OK；SSE: 30/30 分钟持续 OPEN
 
 | 项 | 状态 |
 |---|---|
-| P0 CI 修复 | **PASS**（本地验证；GitHub CI 推送后待确认绿色） |
+| P0 CI 修复 | **PASS**（GitHub CI 实测绿色：`Typecheck·Build·Unit tests` + `Real Binance probe` 均 success） |
 | P1 Soak instrumented | **PASS**（30min 数据见 soak_result.json） |
 | P2 故障注入 | **PASS**（11 PASS / 1 CHECK） |
 | P3 Autopilot 闭环 + 硬门禁 | **PASS**（14 PASS） |
 | P4 Watchdog | **PASS**（崩溃自愈 + 日志轮转验证） |
 | P5 Event Bridge CORS | **PASS**（合法 200 / 非法 403） |
 | P6 报告修订 | **PASS** |
-| P7 最终验收 | **PARTIAL**（GitHub CI 绿色待推送后确认） |
+| P7 最终验收 | **PASS**（GitHub CI 绿色已确认，commit dcf5135） |
 
 ### 未授权项（红线不破）
 - 真实资金交易 / 实盘 API / 付费 API / 生产发布 / 权限扩大：**均不在本次授权范围**

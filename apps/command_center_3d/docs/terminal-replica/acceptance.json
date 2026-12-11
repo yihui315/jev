@@ -249,7 +249,7 @@
       }
     },
     "G19": {
-      "status": "PARTIAL",
+      "status": "PASS",
       "title": "最终验收与版本冻结（全量测试记录 + SHA256SUMS + RC1 冻结）",
       "evidence": [
         "docs/terminal-replica/G19_RELEASE_ACCEPTANCE.md",
@@ -263,7 +263,7 @@
         "risk_tests": "8 pass / exit 0 / 670ms",
         "fault_tests": "11 PASS / 1 CHECK / exit 0",
         "typecheck": "exit 0（G21-P0 已修复 node:fs 类型缺失，加 @types/node）",
-        "note": "G21-P0 修复 typecheck 假绿（缺 @types/node 导致 TS2307）；已加 @types/node + tsconfig types 修复，tsc exit 0 真绿"
+        "note": "G21-P0 修复 typecheck 假绿（缺 @types/node 导致 TS2307）；已加 @types/node + tsconfig types，GitHub CI 实测绿色（Typecheck·Build·Unit tests success）"
       }
     },
     "G20": {
@@ -288,7 +288,7 @@
       }
     },
     "G21": {
-      "status": "PARTIAL",
+      "status": "PASS",
       "title": "FINAL AUDIT CORRECTION & RELEASE GATE（P0-P7 审计修正）",
       "evidence": [
         "docs/terminal-replica/G21_FINAL_AUDIT.md",
@@ -299,13 +299,13 @@
         "server/event-bridge.mjs（CORS 收紧）"
       ],
       "metrics": {
-        "p0_ci_typecheck": "tsc exit 0（@types/node 修复 TS2307）",
+        "p0_ci_typecheck": "GitHub CI 实测绿（@types/node 修复 TS2307）",
         "p1_soak": "30min instrumented，SSE named_total=1908，0 运行期错误",
         "p2_fault": "11 PASS / 1 CHECK（真实注入）",
         "p3_autopilot": "14 PASS（真正 /tick 闭环 + 硬门禁 HOLD-only）",
         "p4_watchdog": "崩溃自愈 kill→重启 + 日志轮转",
         "p5_cors": "/events + /health 均收紧，evil=403 白名单=200",
-        "p7": "本地全绿，GitHub CI 推送后确认"
+        "p7": "GitHub CI 绿色（commit dcf5135，Typecheck·Build·Unit tests + Real Binance probe 均 success）"
       }
     }
   },
