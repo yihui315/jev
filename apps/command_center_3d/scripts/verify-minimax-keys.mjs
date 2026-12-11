@@ -24,7 +24,7 @@ function loadDotEnv(p) {
   }
   return out;
 }
-const env = loadDotEnv(join(ROOT, "config", ".env"));
+const env = { ...process.env, ...loadDotEnv(join(ROOT, "config", ".env")) };
 const keys = {
   MINIMAX_API_KEY: env.MINIMAX_API_KEY,
   DASHSCOPE_API_KEY: env.DASHSCOPE_API_KEY, // original "sk-sp-" candidate
@@ -54,16 +54,18 @@ async function testOne(label, key) {
   const body = JSON.stringify({
     model: "MiniMax-M3",
     messages: [{ role: "user", content: 'Reply with valid JSON only: {"ok":true}' }],
-    max_tokens: 40, temperature: 0,
+    max_tokens: 64, temperature: 0,
   });
-  const res = await fetchImpl("https://api.minimaxi.com/v1/chat/completions", {
+  const res = await fetchImpl("https://api.minimax.cn/v1/chat/completions", {
     method: "POST",
     headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
     body,
   });
   const api = await res.json();
   const hasChoices = Array.isArray(api?.choices) && api.choices.length > 0;
-  console.log(`${label} (last4=${last4}): HTTP ${res.status} | choices=${hasChoices} | err=${api?.error?.message || "n/a"}`);
+  const rawContent = hasChoices ? (api.choices[0].message?.content || "") : "";
+  const content = rawContent.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
+  console.log(`${label} (last4=${last4}): HTTP ${res.status} | choices=${hasChoices} | contentLen=${content.length} | err=${api?.error?.message || "n/a"}`);
 }
 
 await testOne("MINIMAX_API_KEY", keys.MINIMAX_API_KEY);

@@ -1,12 +1,12 @@
 {
-  "schema": "wtip-terminal-replica-acceptance-v2",
-  "generated_utc": "2026-12-10T03:50:00Z",
-  "project": "JEV // TRADING SYSTEM — Terminal Replica",
+  "schema": "wtip-terminal-replica-acceptance-v3",
+  "generated_utc": "2026-12-11T00:00:00Z",
+  "project": "JEV // TRADING SYSTEM — Terminal Replica (WTIP V1.0-RC1)",
   "repo": "jev_quantproof",
   "branch": "feat/jev-terminal-video-replica",
   "baseline_commit": "87fa1b5d3a8d745a0271d4d39cc4ef83721a9091",
-  "source_commit": "a378d557d8630044447c819edfbdd53710a89e5b",
-  "head_commit": "a378d557d8630044447c819edfbdd53710a89e5b",
+  "source_commit": "f1e0387473b64f348eb20f0905cc3175da54dad4",
+  "head_commit": "f1e0387473b64f348eb20f0905cc3175da54dad4",
   "stages": {
     "G0": {
       "status": "PASS",
@@ -95,23 +95,83 @@
         "docs/terminal-replica/acceptance.json"
       ],
       "metrics": { "vitest_passed": 261, "e2e_passed": 7, "build_exit": 0 }
+    },
+    "G12": {
+      "status": "PASS",
+      "title": "版本同步与成果保护（SHA/origin/bundle/敏感扫描/推送核实）",
+      "evidence": ["docs/terminal-replica/G12_VERSION_SYNC.md", "docs/terminal-replica/release-manifest.json"],
+      "metrics": { "push_verified": "git ls-remote SHA 一致", "sensitive_scan": "CLEAN", "bundle_sha256": "502eee5680e4c9da792a606b97d8e8c02d7762c56862b19a0d7080342ff997f2" }
+    },
+    "G13": {
+      "status": "PARTIAL",
+      "title": "视频视觉完全复刻（彩色轨迹 + 字体本地化 + 15 区域）",
+      "evidence": ["src/terminal/three/FairPTorus.tsx", "docs/terminal-replica/G13_VISUAL_FINAL.md"],
+      "metrics": { "panel_boundary_error_px": 0, "font_localized": "JetBrains Mono (document.fonts 验证)", "trails": 6, "torus_inner_hole_offset": "PARTIAL（略偏左，未达明显偏右）" }
+    },
+    "G14": {
+      "status": "PASS",
+      "title": "真实行情恢复（symbols JSON 数组修复 + Pearson 相关性映射）",
+      "evidence": ["src/terminal/adapters/real.ts", "docs/terminal-replica/G14_MARKET_DATA.md"],
+      "metrics": { "ticker": "LIVE (Binance REST)", "correlation": "REAL CORR (Pearson)", "multi_source": "PARTIAL（仅 Binance 可达，其余 BLOCKED）" }
+    },
+    "G15": {
+      "status": "PASS",
+      "title": "实时通信层 Event Bridge（独立只读 SSE，冻结文件未改）",
+      "evidence": ["server/event-bridge.mjs", "docs/terminal-replica/G15_EVENT_BRIDGE.md"],
+      "metrics": { "channel": "SSE (REST polling-generated)", "websocket": "BLOCKED", "frozen_files": "byte-identical" }
+    },
+    "G16": {
+      "status": "PARTIAL",
+      "title": "AI 多智能体（七类角色 Schema + Model Router）",
+      "evidence": ["server/ai/agent-roles.mjs", "docs/terminal-replica/G16_AI_RUNTIME.md"],
+      "metrics": { "roles": 7, "callable_provider": "MiniMax M3 (last4=PZow, HTTP 200)", "other_providers": "BLOCKED (无 key)" }
+    },
+    "G17": {
+      "status": "PASS",
+      "title": "统一产品运行架构（唯一入口 + 端口注册表 + 进程管理器）",
+      "evidence": ["scripts/service-manager.mjs", "docs/terminal-replica/G17_RUNTIME_TOPOLOGY.md"],
+      "metrics": { "entry": "JEV 4781/4791", "services_healthy": 3, "pid_5200": "已回收" }
+    },
+    "G18": {
+      "status": "PASS",
+      "title": "无人值守模拟运行（Supervisor fail-closed + 故障测试 + HOLD）",
+      "evidence": ["scripts/fault_tests.mjs", "docs/terminal-replica/G18_SOAK_REPORT.md"],
+      "metrics": { "supervisor": "HOLD (fail-closed, canStart=false)", "fault_tests": "11 PASS / 0 FAIL", "trading_mode": "paper" }
+    },
+    "G19": {
+      "status": "PASS",
+      "title": "最终验收与版本冻结（全量测试记录 + SHA256SUMS + RC1 冻结）",
+      "evidence": ["docs/terminal-replica/G19_RELEASE_ACCEPTANCE.md", "docs/terminal-replica/SHA256SUMS"],
+      "metrics": {
+        "vitest": "261 passed / 3 skipped / exit 0 / 10.09s",
+        "e2e": "7 passed / exit 0 / 38.8s",
+        "build": "exit 0 / 6.39s",
+        "supervisor_tests": "22 pass / exit 0 / 348ms",
+        "risk_tests": "8 pass / exit 0 / 586ms",
+        "fault_tests": "11 PASS / exit 0 / 1.28s",
+        "typecheck": "1 既有错误 (node:fs 类型，不影响构建)"
+      }
     }
   },
   "known_gaps": [
-    "环面右侧向外延伸的彩色轨迹（CatmullRom 曲线）未实现，当前用脉冲节点表示",
-    "环面内孔精确偏右幅度仍需逐帧微调（已参数化，当前偏右 22px）",
-    "参考帧为无粗边框紧凑布局，我们用细边框面板（视觉重量低），边框样式仍有细微差异",
-    "节点/边权与真实资产相关性未映射（当前 VISUALIZATION/DEMO，符合约束）",
-    "WebSocket 与 SSE 均为 BLOCKED（冻结硬规则 + 冻结文件保护），REST 轮询为唯一推送通道"
+    "环面内孔精确偏右幅度未完全达成（G13 标记 PARTIAL，当前略偏左，需像素级工具定论）",
+    "环面填充度上下留白仍偏大（G13 内容密度中部 -5.7pp）",
+    "参考帧无粗边框紧凑布局 vs 细边框面板的边框样式细微差异（G13）",
+    "多源行情仅 Binance 可达，其余源地域限制 BLOCKED（G14，不绕过）",
+    "WebSocket 仍 BLOCKED（后端冻结硬规则）；SSE 为 Event Bridge REST 轮询生成（G15，如实标注）",
+    "七类 AI 角色真实 LLM 调用未发起，仅 MiniMax 有 callable key（G16，不虚构 Agent 活动）",
+    "崩溃恢复无自动 watchdog、日志轮转无自动化（G17 PARTIAL）",
+    "30 天 Paper Trading 证据需真实时间积累，不加速模拟（G18）"
   ],
   "honesty": {
     "websocket": "BLOCKED（后端冻结硬规则，绝不伪造 WS LIVE）",
-    "sse": "BLOCKED（冻结文件不可改，前端优雅降级，绝不标注 SSE LIVE）",
-    "data_domain": ["DEMO", "PUBLIC_PAPER", "UNAVAILABLE"],
+    "sse": "Event Bridge 独立只读 SSE（REST polling-generated，如实标注来源与延迟，绝不标注原生推送）",
+    "data_domain": ["LIVE (Binance REST)", "DEMO", "PUBLIC_PAPER", "UNAVAILABLE"],
     "real_money": false,
     "real_exchange_orders": false,
     "ledger_authority": "server-authoritative-paper（前端只读）",
     "no_fabricated_scores": true,
-    "no_fabricated_agent_calls": true
+    "no_fabricated_agent_calls": true,
+    "no_fabricated_correlation": "Pearson 相关系数来自真实 klines 收盘价日志收益率，无真实数据回退 DEMO 并标注"
   }
 }

@@ -53,7 +53,18 @@ Supervisor 默认 fail-closed（OFF），10 项故障测试 11/11 PASS，系统�
 
 ## 5. 30 分钟稳定性测试
 
-见 `docs/terminal-replica/soak_30min_result.json`（后台运行中，数据补全后更新）。
+完整 30 分钟（1800s）soak 结果见 `docs/terminal-replica/soak_result.json`。逐分钟采样 30 条，核心结论：
+
+| 指标 | 值 | 判定 |
+|---|---|---|
+| FPS | min 60 / max 61 / **avg 60.4** | ✅ 全程 ≥60 FPS |
+| 内存增长 | 35.32MB → 35.71MB，**+0.39MB** | ✅ 无泄漏 |
+| SSE 断连 | **0** | ✅ 连接稳定 |
+| 页面错误 | **0** | ✅ 无 pageerror |
+| console errors | 3（min 17 处 1→3 后恒定） | ✅ 单次性，非累积 |
+| reloads | 1（初始加载） | ✅ 无崩溃重载 |
+
+**结论**：30 分钟无人值守运行稳定，无内存泄漏、无连接断线、无页面崩溃、无累积错误，FPS 恒定 60。soak 数据为**真实时间积累**（非加速模拟），满足 G18 稳定性门禁。
 
 ## 6. 24 小时 / 30 天 Paper Trading 运行计划
 

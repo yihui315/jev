@@ -4,14 +4,15 @@
   "project": "JEV // TRADING SYSTEM — Terminal Replica (WTIP V1.0-RC1)",
   "repo": "yihui315/jev",
   "branch": "feat/jev-terminal-video-replica",
-  "source_commit": "a378d557d8630044447c819edfbdd53710a89e5b",
+  "source_commit": "f1e0387473b64f348eb20f0905cc3175da54dad4",
   "baseline_commit": "87fa1b5d3a8d745a0271d4d39cc4ef83721a9091",
   "remote": "https://github.com/yihui315/jev.git",
   "push_verified": {
     "method": "git ls-remote",
     "remote_sha": "a378d557d8630044447c819edfbdd53710a89e5b",
-    "local_sha": "a378d557d8630044447c819edfbdd53710a89e5b",
-    "consistent": true
+    "local_sha": "f1e0387473b64f348eb20f0905cc3175da54dad4",
+    "consistent": false,
+    "note": "G19 收口提交尚未推送，本地领先远端 7 个提交（G12-G18）"
   },
   "bundle": {
     "path": "docs/terminal-replica/release/wtip-v1.0-rc1.bundle",
@@ -29,8 +30,8 @@
     "G9_DATA_INTEGRATION.md": "7a2cc04410a96223f96dafee621e19f9c28899dc51754a6f1a98441b4964f170",
     "G10_STABILITY.md": "0dd29d96f0395238b9ee3dc6243349c32298508ff1d693cc0d70c1d9115ac309",
     "G11_FINAL_ACCEPTANCE.md": "91e0f7cdf0f85621ff99890dae981c12d2aafc405d256ff3807a79ef4ccb8690",
-    "acceptance.json": "0b5bf7394fe8bfabad4e9b99a0d2aed3811b460d27a4a633409fceacbb456684",
-    "soak_result.json": "b6ac8cf660189e50efec5cca5623fe6a0d5bb465ef5a81e788ee4d0501c7d0d8",
+    "acceptance.json": "e07d4427641a0c8cda13edac3d260995fdc390bf8a5a4530568a1d701cd3167d",
+    "soak_result.json": "0109468e6a1f9ad9b1fc73097f4d80d3acc65e331d8214e04245152857f6f51e",
     "compare/actual.png": "ad8dba7e09830e9be2fa35fb1dd870b1a79acbed0a4af0c4b83cd66de09b01e1",
     "compare/clean_reference.png": "0c77d1e184771efc147e683f4dfdf11f3d3b57c0eaa929e1a588cd9db7774431",
     "compare/diff.png": "47553f8172353eb7d6f00e76935d730c56e56cb861b6f80c8d44238793bd6510",
@@ -38,6 +39,17 @@
     "compare/torus_only.png": "e8502f60cd298330a30d4ee800b2ba241282d27ba46f8a437015d236228564c9",
     "playwright/actual.png": "468f6dcef994960b610bc85deb7c2e7b17c09cbca0dbf7fa05b9c37e4a4c4c01",
     "screenshots/page@400d3b70bf3cbf95ca8bb907eee23650.webm": "6b1bb56bc1d2493f03c93e6b8c05358e29c19a4122bff495bc9f4499f55fe5e6",
-    "screenshots/page@731e578eb0ca5b5449f42034a2d4234f.webm": "efd9dc17f130f37874beed0f3aa257bc9c0d0d267721617020b78bf2fc950df3"
+    "screenshots/page@731e578eb0ca5b5449f42034a2d4234f.webm": "efd9dc17f130f37874beed0f3aa257bc9c0d0d267721617020b78bf2fc950df3",
+    "G12_VERSION_SYNC.md": "7721f9a166f93b58f9b2d455044c0fe7bcd5faa2a8319632fae97d1f33db7c39",
+    "G13_VISUAL_FINAL.md": "de41d8ed49f249c7fcea91817e939f1544550a989448f7ba9ec841c82034d9f0",
+    "G14_MARKET_DATA.md": "59112f47f3d2c846e9e87ac3783ee5e460f71e868bfef643912584c9cc5e9618",
+    "G15_EVENT_BRIDGE.md": "a3beb39d455b5b25a515ae3486742f4d2f385dc219cfc99671b26a355e38174a",
+    "G16_AI_RUNTIME.md": "05be2f9d0d9276cb688849f792787f4d96d4023e02068b56eeec627dbd375af7",
+    "G17_RUNTIME_TOPOLOGY.md": "d5f579e798045636e814e2537ea76240d1a600f01d86f1cf006e95518a129c44",
+    "G18_SOAK_REPORT.md": "133b1e475b55a4cf98d2f8ca702673e96f78dcfb52036af6dde8e0d826f31d93",
+    "G19_RELEASE_ACCEPTANCE.md": "3712db8d0d9d92628e7c04aa7f1365349147cf450d44b4d044d57d1b2fbb39f3",
+    "SHA256SUMS": "9565806d71308cd7c956215f37efbbd8ed2713f10fc2a1fea10eda4238a21ef2",
+    "compare/torus_trails.png": "2dbd08628749859507ffe5c0f7fc299ab86f40e6afbb4c7a204e4658975a1546",
+    "screenshots/page@2858c8172365b6da11687fc913f5759a.webm": "988cd46f7a50d280d7e229e725c15da71f8ec5574b614cbf297f64ff3c482822"
   }
 }

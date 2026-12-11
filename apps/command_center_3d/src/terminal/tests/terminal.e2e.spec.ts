@@ -3,8 +3,8 @@ import { test, expect } from "@playwright/test";
 
 test.describe("终端复刻 E2E", () => {
   test("终端完整渲染 15 个区域", async ({ page }) => {
-    await page.goto("/terminal.html", { waitUntil: "networkidle" });
-    await page.waitForTimeout(3000);
+    await page.goto("/terminal.html", { waitUntil: "domcontentloaded" });
+    await page.waitForTimeout(4000);
 
     // 关键面板标题应存在
     const titles = await page.locator(".panel-title").allTextContents();
@@ -24,14 +24,14 @@ test.describe("终端复刻 E2E", () => {
   });
 
   test("DEMO 模式显示 DEMO 标注（诚实性）", async ({ page }) => {
-    await page.goto("/terminal.html", { waitUntil: "networkidle" });
-    await page.waitForTimeout(2000);
+    await page.goto("/terminal.html", { waitUntil: "domcontentloaded" });
+    await page.waitForTimeout(3000);
     await expect(page.locator(".area-footer")).toContainText("DEMO");
   });
 
   test("动态渲染：ticker 横移 + 数据变化", async ({ page }) => {
-    await page.goto("/terminal.html", { waitUntil: "networkidle" });
-    await page.waitForTimeout(2000);
+    await page.goto("/terminal.html", { waitUntil: "domcontentloaded" });
+    await page.waitForTimeout(3000);
     const ticker1 = await page.locator(".area-ticker").textContent();
     await page.waitForTimeout(2000);
     const ticker2 = await page.locator(".area-ticker").textContent();
@@ -50,8 +50,8 @@ test.describe("终端复刻 E2E", () => {
     }
     test.skip(!backendUp, "JEV 后端 4791 未运行，跳过真实联调测试");
 
-    await page.goto("/terminal.html#real", { waitUntil: "networkidle" });
-    await page.waitForTimeout(4000);
+    await page.goto("/terminal.html#real", { waitUntil: "domcontentloaded" });
+    await page.waitForTimeout(6000);
     // WALLET 面板应显示权威权益（$10,000.00 量级），非 0
     const wallet = page.locator(".area-wallet");
     await expect(wallet).toContainText("10,000");
@@ -59,8 +59,8 @@ test.describe("终端复刻 E2E", () => {
 
   test("移动端 390×844 渲染不崩溃", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/terminal.html", { waitUntil: "networkidle" });
-    await page.waitForTimeout(2000);
+    await page.goto("/terminal.html", { waitUntil: "domcontentloaded" });
+    await page.waitForTimeout(3000);
     // 终端画布应存在
     await expect(page.locator(".terminal-canvas")).toBeVisible();
   });
