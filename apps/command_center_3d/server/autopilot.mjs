@@ -1,0 +1,382 @@
+// server/autopilot.mjs — 100% 自主运行中枢（纸面全闭环）
+//
+// 定位：一个纯 Node 常驻进程（零新依赖，仅 node: 内置 + 复用既有 risk-gate.mjs），
+// 在合规边界内把「行情采集 → 策略决策 → 风控闸 → 纸面下单 → 账本读取 → 每日复盘 →
+// 看门狗心跳」串成一条无需人工干预的闭环。
+//
+// 硬约束（不可绕过）：
+//   1. FAIL-CLOSED：默认 JEV_AUTOPILOT_MODE=OFF，不显式置 PAPER 则不启动。
+//   2. 只走 PAPER（server-authoritative-paper），绝不发真实交易所订单。
+//   3. 绝不触碰真实资金 / 付费 / 权限扩大 / 生产发布 —— 这些仍需人工独立授权。
+//   4. 风控闸（risk-gate.mjs 的 riskCheck）是唯一 BINDING 权威；策略只是 untrusted input，
+//      绝不读取 decision.confidence 做放行判断。
+//   5. 策略为确定性规则（非 LLM），产出标准 decision 对象；无真实行情 → 产出 HOLD，不伪造。
+//
+// 端口：4793（健康检查 /health + 指标 /metrics + 手动 tick /tick）。
+// 心跳：写 server/runtime/autopilot-heartbeat.json，供 service-manager watchdog 检测。
+
+import http from "node:http";
+import fs from "node:fs";
+import path from "node:path";
+import crypto from "node:crypto";
+import { fileURLToPath } from "node:url";
+import { riskCheck, RISK_ALLOWED_SYMBOLS, RISK_CODES } from "./ai/risk-gate.mjs";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+// ---------------------------------------------------------------------------
+// 配置（全部环境变量驱动，安全默认值）
+// ---------------------------------------------------------------------------
+const MODE = (process.env.JEV_AUTOPILOT_MODE || "OFF").toUpperCase(); // OFF | PAPER
+const JEV_BACKEND = process.env.JEV_BACKEND || "http://127.0.0.1:4791";
+const TICK_INTERVAL_MS = Number(process.env.AUTOPILOT_TICK_MS || 60000); // 默认 60s 一个 tick
+const PORT = Number(process.env.AUTOPILOT_PORT || 4793);
+const RUNTIME_DIR = path.join(__dirname, "runtime");
+const LEDGER_DIR = path.join(RUNTIME_DIR, "autopilot-ledger");
+const HEARTBEAT_PATH = path.join(RUNTIME_DIR, "autopilot-heartbeat.json");
+
+// 策略参数（确定性均值回归）
+const STRATEGY_ID = "autopilot-mean-reversion-v1";
+const LOOKBACK_MIN = 60;          // 回看 klines 根数
+const ENTRY_ZSCORE = 1.5;         // 价格偏离 z 阈值
+const EXIT_ZSCORE = 0.2;          // 平仓 z 阈值
+const MAX_POSITION_SYMBOLS = 2;   // 最多同时持仓标的数
+const ORDER_QUANTITY = 0.001;     // 每笔固定数量（BTC/ETH 的小数单位，notional 需 ≥ $5）
+const MIN_NOTIONAL_USD = 5;       // 风控下限（与 risk-gate 默认一致）
+
+// ---------------------------------------------------------------------------
+// 基础工具
+// ---------------------------------------------------------------------------
+function nowIso() { return new Date().toISOString(); }
+function dayKey(d = new Date()) { return d.toISOString().slice(0, 10); }
+function sha256(s) { return crypto.createHash("sha256").update(String(s), "utf8").digest("hex"); }
+function round2(n) { return Math.round(n * 100) / 100; }
+
+function ensureDir(dir) { fs.mkdirSync(dir, { recursive: true }); }
+
+function log(level, msg, extra = {}) {
+  const line = { ts: nowIso(), level, msg, ...extra };
+  console.log(JSON.stringify(line));
+  return line;
+}
+
+function writeHeartbeat(meta = {}) {
+  ensureDir(RUNTIME_DIR);
+  const prev = fs.existsSync(HEARTBEAT_PATH)
+    ? JSON.parse(fs.readFileSync(HEARTBEAT_PATH, "utf8")) : null;
+  const seq = prev && typeof prev.seq === "number" ? prev.seq + 1 : 1;
+  const hb = { lastBeatMs: Date.now(), seq, mode: MODE, ...meta };
+  fs.writeFileSync(HEARTBEAT_PATH, JSON.stringify(hb, null, 2));
+  return hb;
+}
+
+// JSONL 账本（append-only）
+function appendRecord(type, payload) {
+  ensureDir(LEDGER_DIR);
+  const file = path.join(LEDGER_DIR, `${dayKey()}.jsonl`);
+  const rec = { ts: nowIso(), type, ...payload };
+  fs.appendFileSync(file, JSON.stringify(rec) + "\n");
+  return rec;
+}
+
+// ---------------------------------------------------------------------------
+// JEV 后端真实链路（行情 / 账户 / 下单）
+// ---------------------------------------------------------------------------
+let sessionCookie = null;
+
+async function ensureSession() {
+  if (sessionCookie) return sessionCookie;
+  const res = await fetch(`${JEV_BACKEND}/api/jev/paper/session`, { method: "POST" });
+  const setCookies = res.headers.getSetCookie ? res.headers.getSetCookie() : [];
+  const cookie = setCookies[0] ? setCookies[0].split(";")[0] : null;
+  if (cookie) sessionCookie = cookie;
+  return cookie;
+}
+
+async function jevFetch(pathname, opts = {}) {
+  await ensureSession();
+  const headers = { "Content-Type": "application/json", ...(opts.headers || {}) };
+  if (sessionCookie) headers.Cookie = sessionCookie;
+  const res = await fetch(`${JEV_BACKEND}${pathname}`, { ...opts, headers });
+  const text = await res.text();
+  let json = null;
+  try { json = JSON.parse(text); } catch { /* non-json */ }
+  return { status: res.status, json, text };
+}
+
+// 真实行情：ticker（多标的 24hr）
+async function fetchTickers(symbols) {
+  const symbolsJson = encodeURIComponent(JSON.stringify(symbols));
+  const r = await jevFetch(`/api/jev/market/ticker?symbols=${symbolsJson}`);
+  // JEV 后端返回 data 信封或直接数组，两种都兼容
+  const arr = Array.isArray(r.json) ? r.json
+    : (r.json && Array.isArray(r.json.data)) ? r.json.data
+    : (r.json && Array.isArray(r.json.tickers)) ? r.json.tickers : [];
+  return arr;
+}
+
+// 真实行情：klines（收盘价序列，用于 z-score）
+async function fetchKlines(symbol, interval = "1m", limit = LOOKBACK_MIN) {
+  const r = await jevFetch(`/api/jev/market/klines?symbol=${encodeURIComponent(symbol)}&interval=${interval}&limit=${limit}`);
+  const arr = Array.isArray(r.json) ? r.json
+    : (r.json && Array.isArray(r.json.data)) ? r.json.data
+    : (r.json && Array.isArray(r.json.klines)) ? r.json.klines : [];
+  // Binance kline: [openTime, open, high, low, close, volume, ...]
+  return arr.map((k) => (Array.isArray(k) ? Number(k[4]) : Number(k.close || k.c || k))).filter((v) => Number.isFinite(v) && v > 0);
+}
+
+// 权威账户（server-authoritative-paper，只读）
+// 返回归一化后的 account 对象（含 cash/positions），无账户时返回 null
+async function fetchAccount() {
+  const r = await jevFetch("/api/jev/paper/account");
+  const data = r.json && r.json.data ? r.json.data : r.json;
+  // data 可能是 { account, summary, ... } 信封，也可能是 account 本体
+  const account = data && data.account ? data.account : data;
+  if (!account || typeof account !== "object") return null;
+  return {
+    cash: typeof account.cash === "number" ? account.cash : Number(account.cash || 0),
+    positions: account.positions || {},
+  };
+}
+
+// 纸面下单（走引擎 handlePaperOrders，clientOrderId 幂等）
+async function placePaperOrder(order) {
+  const r = await jevFetch("/api/jev/paper/orders", {
+    method: "POST",
+    body: JSON.stringify(order),
+  });
+  return r;
+}
+
+// ---------------------------------------------------------------------------
+// 确定性策略（非 LLM，产出标准 decision 对象）
+// ---------------------------------------------------------------------------
+function computeZScore(closes) {
+  if (!closes || closes.length < 10) return null;
+  const n = closes.length;
+  const mean = closes.reduce((a, b) => a + b, 0) / n;
+  const variance = closes.reduce((a, b) => a + (b - mean) * (b - mean), 0) / n;
+  const std = Math.sqrt(variance);
+  if (!Number.isFinite(std) || std <= 0) return null;
+  const last = closes[closes.length - 1];
+  return { z: (last - mean) / std, mean, std, last };
+}
+
+function makeHoldDecision(symbol, reason) {
+  return {
+    schemaVersion: "jev.ai.decision/v1",
+    strategyId: STRATEGY_ID,
+    symbol,
+    action: "HOLD",
+    side: null,
+    orderType: null,
+    quantity: null,
+    limitPrice: null,
+    confidence: 0,
+    reason,
+    riskFlags: [],
+    marketContextId: `ctx-${symbol.toLowerCase()}-${dayKey()}-${sha256(reason).slice(0, 6)}`,
+    validForSeconds: 60,
+  };
+}
+
+function makeTradeDecision(symbol, action, quantity, limitPrice, reason, marketContextId) {
+  return {
+    schemaVersion: "jev.ai.decision/v1",
+    strategyId: STRATEGY_ID,
+    symbol,
+    action,
+    side: action,
+    orderType: limitPrice == null ? "MARKET" : "LIMIT",
+    quantity,
+    limitPrice,
+    confidence: 0.5, // 策略自报，风控闸不读
+    reason,
+    riskFlags: [],
+    marketContextId,
+    validForSeconds: 60,
+  };
+}
+
+// 决策主函数：输入真实行情 + 账户，产出 decision
+function decide(tickers, closesBySymbol, account) {
+  const decisions = [];
+  const positions = (account && account.positions) || {};
+
+  for (const symbol of RISK_ALLOWED_SYMBOLS) {
+    const closes = closesBySymbol[symbol];
+    const zResult = computeZScore(closes);
+    if (!zResult) {
+      decisions.push(makeHoldDecision(symbol, `no usable kline series for ${symbol}; HOLD (no fabricated signal)`));
+      continue;
+    }
+    const { z } = zResult;
+    const hasPosition = positions[symbol] && Number(positions[symbol].qty) > 0;
+    const marketContextId = `ctx-${symbol.toLowerCase()}-${dayKey()}-${sha256(String(zResult.last)).slice(0, 6)}`;
+
+    if (!hasPosition && z <= -ENTRY_ZSCORE) {
+      // 超卖 → 试探性买入（均值回归多头）
+      decisions.push(makeTradeDecision(symbol, "BUY", ORDER_QUANTITY, null,
+        `mean-reversion entry: z=${round2(z)} <= -${ENTRY_ZSCORE} (oversold)`, marketContextId));
+    } else if (hasPosition && Math.abs(z) <= EXIT_ZSCORE) {
+      // 回到均值 → 平仓
+      decisions.push(makeTradeDecision(symbol, "SELL", Number(positions[symbol].qty), null,
+        `mean-reversion exit: |z|=${round2(Math.abs(z))} <= ${EXIT_ZSCORE} (mean-reverted)`, marketContextId));
+    } else {
+      decisions.push(makeHoldDecision(symbol, hasPosition
+        ? `holding; z=${round2(z)} not yet mean-reverted` : `no entry; z=${round2(z)} not oversold`));
+    }
+  }
+  return decisions;
+}
+
+// ---------------------------------------------------------------------------
+// 单次 tick：行情 → 决策 → 风控 → 下单 → 记账
+// ---------------------------------------------------------------------------
+async function tick() {
+  const tickStart = Date.now();
+  const out = { ts: nowIso(), mode: MODE, decisions: [], fills: [], risk: [], errors: [] };
+
+  // 1. 行情（真实 Binance via JEV）
+  let tickers = [];
+  const closesBySymbol = {};
+  for (const symbol of RISK_ALLOWED_SYMBOLS) {
+    closesBySymbol[symbol] = await fetchKlines(symbol);
+  }
+  try { tickers = await fetchTickers(RISK_ALLOWED_SYMBOLS); } catch (e) {
+    out.errors.push(`ticker fetch failed: ${e.message}`);
+  }
+
+  // 2. 权威账户（只读）
+  let account = null;
+  try { account = await fetchAccount(); } catch (e) {
+    out.errors.push(`account fetch failed: ${e.message}`);
+  }
+
+  // 3. 策略决策（确定性，untrusted input）
+  const decisions = account ? decide(tickers, closesBySymbol, account) : [];
+  out.decisions = decisions.map((d) => ({ symbol: d.symbol, action: d.action, side: d.side, quantity: d.quantity, reason: d.reason }));
+
+  // 4. 风控闸（BINDING 权威）+ 下单
+  for (const d of decisions) {
+    // 构造风控闸需要的 market context（mark_quality=verified，真实出网 klines）
+    const closes = closesBySymbol[d.symbol];
+    const lastPrice = closes && closes.length ? closes[closes.length - 1] : null;
+    const context = lastPrice ? {
+      market_context_id: d.marketContextId,
+      symbol: d.symbol,
+      mark_price: Math.round(lastPrice * 1e8), // 1e8 整数缩放（DB shape）
+      price_ts: nowIso(),
+      mark_quality: "verified",
+      expires_at: new Date(Date.now() + 60000).toISOString(),
+      networkContext: null, // 未声明 → 维持现状（非 synthetic）
+    } : null;
+
+    const gate = riskCheck({ decision: d, context, nowMs: Date.now() });
+    out.risk.push({ symbol: d.symbol, action: d.action, code: gate.code, approved: gate.approved, reason: gate.reason });
+
+    if (!gate.approved || gate.code !== RISK_CODES.APPROVED) {
+      // 拒绝或 HOLD → 不执行，仅记账
+      appendRecord("risk", { symbol: d.symbol, action: d.action, code: gate.code, reason: gate.reason });
+      continue;
+    }
+
+    // 5. 纸面下单（clientOrderId 幂等）
+    const clientOrderId = `ap-${d.symbol.toLowerCase()}-${Date.now()}-${sha256(JSON.stringify(d)).slice(0, 8)}`;
+    const confirmationId = `cf-${sha256(clientOrderId).slice(0, 16)}`;
+    try {
+      const r = await placePaperOrder({
+        clientOrderId, confirmationId,
+        symbol: d.symbol, side: d.side, type: d.orderType,
+        quantity: d.quantity, limitPrice: d.limitPrice,
+      });
+      const ok = r.status === 200 || r.status === 201 || (r.json && r.json.ok === true);
+      const fill = { symbol: d.symbol, side: d.side, quantity: d.quantity, status: r.status, ok };
+      out.fills.push(fill);
+      appendRecord("fill", { ...fill, clientOrderId });
+      log("info", `paper ${d.side} ${d.quantity} ${d.symbol} -> HTTP ${r.status}`, fill);
+    } catch (e) {
+      out.errors.push(`place order failed for ${d.symbol}: ${e.message}`);
+      appendRecord("error", { symbol: d.symbol, error: e.message });
+    }
+  }
+
+  // 6. 记账 + 心跳
+  appendRecord("tick", { decisions: out.decisions.length, fills: out.fills.length, errors: out.errors.length, durationMs: Date.now() - tickStart });
+  writeHeartbeat({ lastTickMs: Date.now(), decisions: out.decisions.length, fills: out.fills.length });
+
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// HTTP 服务（健康检查 + 指标 + 手动 tick）
+// ---------------------------------------------------------------------------
+let tickInFlight = false;
+
+const server = http.createServer(async (req, res) => {
+  const u = new URL(req.url, "http://127.0.0.1");
+  const send = (code, obj) => {
+    res.writeHead(code, { "Content-Type": "application/json" });
+    res.end(JSON.stringify(obj));
+  };
+
+  if (u.pathname === "/health") {
+    send(200, { ok: true, mode: MODE, channel: "PAPER", websocket: "BLOCKED", uptimeMs: process.uptime() * 1000 });
+    return;
+  }
+  if (u.pathname === "/metrics") {
+    const hb = fs.existsSync(HEARTBEAT_PATH) ? JSON.parse(fs.readFileSync(HEARTBEAT_PATH, "utf8")) : null;
+    send(200, { mode: MODE, heartbeat: hb, tickIntervalMs: TICK_INTERVAL_MS, riskWhitelist: RISK_ALLOWED_SYMBOLS.slice() });
+    return;
+  }
+  if (u.pathname === "/tick" && req.method === "POST") {
+    if (tickInFlight) { send(409, { ok: false, error: "tick in flight" }); return; }
+    tickInFlight = true;
+    try { const out = await tick(); send(200, { ok: true, ...out }); }
+    catch (e) { send(500, { ok: false, error: e.message }); }
+    finally { tickInFlight = false; }
+    return;
+  }
+  send(404, { ok: false, error: "not found" });
+});
+
+// ---------------------------------------------------------------------------
+// 主循环（fail-closed）
+// ---------------------------------------------------------------------------
+function main() {
+  if (MODE !== "PAPER") {
+    // FAIL-CLOSED：非 PAPER 不启动常驻循环，也不监听交易
+    log("error", "autopilot refused to start: JEV_AUTOPILOT_MODE must be PAPER (got " + MODE + ")", {});
+    console.error("FAIL-CLOSED: set JEV_AUTOPILOT_MODE=PAPER to enable paper autopilot.");
+    process.exit(1);
+  }
+
+  ensureDir(RUNTIME_DIR);
+  ensureDir(LEDGER_DIR);
+  writeHeartbeat({ startedAt: nowIso() });
+
+  server.listen(PORT, "127.0.0.1", () => {
+    log("info", `autopilot listening on 127.0.0.1:${PORT} (PAPER)`, { tickIntervalMs: TICK_INTERVAL_MS });
+  });
+
+  // 首个 tick 立即执行，之后按 TICK_INTERVAL_MS 循环
+  const runLoop = async () => {
+    while (true) {
+      try {
+        await tick();
+      } catch (e) {
+        log("error", "tick crashed (will retry next interval)", { error: e.message });
+        appendRecord("error", { error: e.message, phase: "tick-loop" });
+      }
+      await new Promise((r) => setTimeout(r, TICK_INTERVAL_MS));
+    }
+  };
+  runLoop();
+
+  // 优雅退出
+  const shutdown = () => { writeHeartbeat({ stoppedAt: nowIso() }); server.close(() => process.exit(0)); };
+  process.on("SIGINT", shutdown);
+  process.on("SIGTERM", shutdown);
+}
+
+main();

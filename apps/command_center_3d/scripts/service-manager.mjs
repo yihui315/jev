@@ -45,6 +45,18 @@ export const SERVICES = Object.freeze([
     note: "G15 只读 SSE 事件桥，非原生推送（REST 轮询生成）",
   },
   {
+    id: "autopilot",
+    name: "Autopilot 自主驾驶中枢（纸面闭环）",
+    port: 4793,
+    health: "/health",
+    cmd: "node",
+    args: ["server/autopilot.mjs"],
+    env: { JEV_AUTOPILOT_MODE: "PAPER" },
+    cwd: process.cwd(),
+    required: false,
+    note: "100% 自主运行：行情→策略→风控→纸面下单→记账→复盘；fail-closed（仅 PAPER）",
+  },
+  {
     id: "wtip-backend",
     name: "WTIP Python 量化研究服务",
     port: 8000,
@@ -106,9 +118,48 @@ export async function startService(id) {
   if (await probe(s.port, s.health)) {
     return { ok: true, skipped: true, note: `${s.name} 已在运行（端口 ${s.port} 健康），不重复启动` };
   }
-  const child = spawn(s.cmd, s.args, { cwd: s.cwd, stdio: "ignore", detached: false });
+  const child = spawn(s.cmd, s.args, {
+    cwd: s.cwd,
+    stdio: "ignore",
+    detached: true,   // 独立进程组，父进程退出后子进程继续存活（Windows 常驻服务）
+    env: { ...process.env, ...(s.env || {}) },
+  });
   child.on("error", () => {});
+  child.unref();      // 让父进程可正常退出，不等待子进程
   return { ok: true, started: true, pid: child.pid, note: `${s.name} 启动中（PID ${child.pid}）` };
+}
+
+/* —— watchdog：崩溃自愈（定期探测 + 自动重启，带最大重启次数防抖） —— */
+export async function watchdog(ids, { intervalMs = 10000, maxRestarts = 5 } = {}) {
+  const targets = ids && ids.length
+    ? SERVICES.filter((s) => ids.includes(s.id))
+    : SERVICES.filter((s) => s.cwd); // 默认监控所有可启动服务
+  const restartCount = new Map();
+  console.log(`watchdog 启动：监控 ${targets.map((s) => s.id).join(", ")}（间隔 ${intervalMs}ms，最大重启 ${maxRestarts} 次）`);
+
+  const loop = async () => {
+    for (const s of targets) {
+      const ok = await probe(s.port, s.health);
+      if (!ok) {
+        const count = restartCount.get(s.id) || 0;
+        if (count >= maxRestarts) {
+          console.log(`  [watchdog] ${s.id} 已达最大重启次数（${maxRestarts}），停止自愈，需人工介入`);
+          continue;
+        }
+        console.log(`  [watchdog] ${s.id} 失联，尝试重启（第 ${count + 1}/${maxRestarts} 次）...`);
+        const r = await startService(s.id);
+        restartCount.set(s.id, count + 1);
+        console.log(`  [watchdog] ${s.id}: ${r.error || r.note}`);
+      } else {
+        restartCount.set(s.id, 0); // 健康则重置重启计数
+      }
+    }
+  };
+
+  // 立即探测一次，然后定期（不 unref，让 timer 保持进程存活）
+  await loop();
+  const timer = setInterval(loop, intervalMs);
+  return { stop: () => clearInterval(timer) };
 }
 
 /* —— CLI 入口 —— */
@@ -134,15 +185,18 @@ async function main() {
       const r = await startService(id);
       console.log(`  start ${id}: ${r.error || r.note}`);
     }
+  } else if (action === "watchdog") {
+    // 崩溃自愈：watchdog [serviceId1,serviceId2]（缺省监控全部可启动服务）
+    const ids = target ? target.split(",") : null;
+    await watchdog(ids);
+    console.log("\nwatchdog 运行中（Ctrl+C 停止）...");
   } else {
-    console.log("用法: node scripts/service-manager.mjs <status|start [serviceId]>");
+    console.log("用法: node scripts/service-manager.mjs <status|start [serviceId]|watchdog [serviceIds]>");
     console.log("服务 ID:", SERVICES.map((s) => s.id).join(", "));
   }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+/* 直接执行入口：用 endsWith 判断（避免中文路径下 import.meta.url URL 编码与 argv[1] 不匹配） */
+if (import.meta.url.endsWith("service-manager.mjs")) {
   main().catch((e) => { console.error(e); process.exit(1); });
 }
-
-/* 直接执行入口（CLI 调用时始终执行 main） */
-main().catch((e) => { console.error(e); process.exit(1); });
