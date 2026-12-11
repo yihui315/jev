@@ -18,6 +18,23 @@ const PORT = Number(process.env.JEV_EVENT_BRIDGE_PORT || 4792);
 const POLL_MS = Number(process.env.JEV_EVENT_BRIDGE_POLL_MS || 1000);
 const HEARTBEAT_MS = Number(process.env.JEV_EVENT_BRIDGE_HEARTBEAT_MS || 15000);
 
+// G21-P5：CORS 从 * 收紧为明确允许的本地前端来源（不开放任意 origin）
+const ALLOWED_ORIGINS = new Set([
+  "http://127.0.0.1:4781",   // JEV 前端（唯一产品入口）
+  "http://localhost:4781",
+  "http://127.0.0.1:4781/",  // 尾斜杠变体
+  "http://localhost:4781/",
+]);
+
+/* —— 校验请求来源：无 Origin（同源/非浏览器）放行；有 Origin 必须在白名单内 —— */
+function isOriginAllowed(req) {
+  const origin = req.headers.origin;
+  if (!origin) return true; // 非浏览器请求（curl 等）无 Origin，放行（只读无副作用）
+  // 规范化：去掉尾斜杠后匹配
+  const normalized = origin.replace(/\/$/, "");
+  return ALLOWED_ORIGINS.has(origin) || ALLOWED_ORIGINS.has(normalized);
+}
+
 let seq = 0;
 const clients = new Set(); // { res, lastEventId }
 let sessionCookie = "";
@@ -121,6 +138,12 @@ function heartbeat() {
 const server = http.createServer((req, res) => {
   const u = new URL(req.url, "http://127.0.0.1");
   if (u.pathname === "/health") {
+    // G21-P5：与 /events 同等的来源校验——不开放任意 Origin
+    if (!isOriginAllowed(req)) {
+      res.writeHead(403, { "content-type": "application/json" });
+      res.end(JSON.stringify({ ok: false, error: "ORIGIN_NOT_ALLOWED" }));
+      return;
+    }
     res.writeHead(200, { "content-type": "application/json" });
     res.end(JSON.stringify({
       schema: "jev.event-bridge/v1", ok: true, upstream: UPSTREAM,
@@ -130,12 +153,20 @@ const server = http.createServer((req, res) => {
     return;
   }
   if (u.pathname === "/events") {
+    // G21-P5：来源校验——不在白名单的浏览器 Origin 拒绝（403），不开放任意来源
+    if (!isOriginAllowed(req)) {
+      res.writeHead(403, { "content-type": "application/json" });
+      res.end(JSON.stringify({ ok: false, error: "ORIGIN_NOT_ALLOWED" }));
+      return;
+    }
+    const origin = req.headers.origin || "http://127.0.0.1:4781";
     // SSE 订阅
     res.writeHead(200, {
       "content-type": "text/event-stream",
       "cache-control": "no-cache",
       "connection": "keep-alive",
-      "access-control-allow-origin": "*",
+      "access-control-allow-origin": origin, // 明确回显允许的来源（非 *）
+      "vary": "origin",
     });
     res.write(`retry: ${POLL_MS}\n\n`);
     const client = { res, lastEventId: 0 };

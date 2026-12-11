@@ -11,39 +11,71 @@
     "G0": {
       "status": "PASS",
       "title": "审计仓库、保存基线、布局 JSON 与 CSS tokens",
-      "evidence": ["src/terminal/layout/layout.json", "src/terminal/styles/tokens.css", "src/terminal/adapters/contracts.ts"]
+      "evidence": [
+        "src/terminal/layout/layout.json",
+        "src/terminal/styles/tokens.css",
+        "src/terminal/adapters/contracts.ts"
+      ]
     },
     "G1": {
       "status": "PASS",
       "title": "完整 Shell + 15 区域组件 + fixture 对接",
-      "evidence": ["src/terminal/layout/TerminalShell.tsx", "src/terminal/panels/*.tsx", "docs/terminal-replica/screenshots/actual_512x632.png"]
+      "evidence": [
+        "src/terminal/layout/TerminalShell.tsx",
+        "src/terminal/panels/*.tsx",
+        "docs/terminal-replica/screenshots/actual_512x632.png"
+      ]
     },
     "G2": {
       "status": "PASS",
       "title": "3D Torus + Entanglement 动态与性能",
-      "evidence": ["src/terminal/three/FairPTorus.tsx", "docs/terminal-replica/PERF_TORUS.md"],
-      "metrics": { "fps": 60.2, "avg_frame_ms": 16.62, "p95_frame_ms": 16.7 }
+      "evidence": [
+        "src/terminal/three/FairPTorus.tsx",
+        "docs/terminal-replica/PERF_TORUS.md"
+      ],
+      "metrics": {
+        "fps": 60.2,
+        "avg_frame_ms": 16.62,
+        "p95_frame_ms": 16.7
+      }
     },
     "G3": {
       "status": "PASS",
       "title": "其余图表/表格/日志/联动 + 20s 录屏",
-      "evidence": ["src/terminal/panels/*.tsx", "docs/terminal-replica/screenshots/page@731e578eb0ca5b5449f42034a2d4234f.webm"]
+      "evidence": [
+        "src/terminal/panels/*.tsx",
+        "docs/terminal-replica/screenshots/page@731e578eb0ca5b5449f42034a2d4234f.webm"
+      ]
     },
     "G4": {
       "status": "PASS",
       "title": "对接 JEV snapshot/账本/风控真实状态",
-      "evidence": ["src/terminal/adapters/real.ts", "docs/terminal-replica/INTEGRATION.md"]
+      "evidence": [
+        "src/terminal/adapters/real.ts",
+        "docs/terminal-replica/INTEGRATION.md"
+      ]
     },
     "G5": {
       "status": "PASS",
       "title": "Playwright 视觉对比 + E2E + 性能 + 构建",
-      "evidence": ["src/terminal/tests/terminal.e2e.spec.ts", "src/terminal/tests/visual.spec.ts"],
-      "metrics": { "e2e_passed": 7, "vitest_passed": 261, "build_exit": 0, "typecheck_exit": 0 }
+      "evidence": [
+        "src/terminal/tests/terminal.e2e.spec.ts",
+        "src/terminal/tests/visual.spec.ts"
+      ],
+      "metrics": {
+        "e2e_passed": 7,
+        "vitest_passed": 261,
+        "build_exit": 0,
+        "typecheck_exit": 0
+      }
     },
     "G6": {
       "status": "PASS",
       "title": "交付物 + 提交 + 验收报告",
-      "evidence": ["docs/terminal-replica/ACCEPTANCE.md", "docs/terminal-replica/acceptance.json"]
+      "evidence": [
+        "docs/terminal-replica/ACCEPTANCE.md",
+        "docs/terminal-replica/acceptance.json"
+      ]
     },
     "G7": {
       "status": "PASS",
@@ -54,7 +86,11 @@
         "scripts/verify_alignment.py",
         "docs/terminal-replica/G7_VISUAL.md"
       ],
-      "metrics": { "panel_boundary_error_px": 0, "target_px": 2, "font_loaded": "JetBrains Mono (Google Fonts)" }
+      "metrics": {
+        "panel_boundary_error_px": 0,
+        "target_px": 2,
+        "font_loaded": "JetBrains Mono (Google Fonts)"
+      }
     },
     "G8": {
       "status": "PASS",
@@ -64,7 +100,11 @@
         "docs/terminal-replica/G8_TORUS.md",
         "docs/terminal-replica/screenshots/page@400d3b70bf3cbf95ca8bb907eee23650.webm"
       ],
-      "metrics": { "canvas_size": "256x217", "torus_center_offset_px": 22, "fps": 60 }
+      "metrics": {
+        "canvas_size": "256x217",
+        "torus_center_offset_px": 22,
+        "fps": 60
+      }
     },
     "G9": {
       "status": "PASS",
@@ -73,7 +113,12 @@
         "src/terminal/adapters/real.ts",
         "docs/terminal-replica/G9_DATA_INTEGRATION.md"
       ],
-      "metrics": { "ticker": "LIVE (Binance REST)", "wallet": "LIVE ($10,000.00)", "scores": "UNAVAILABLE (no synthetic)", "agent_log": "UNAVAILABLE (no fabricated)" }
+      "metrics": {
+        "ticker": "LIVE (Binance REST)",
+        "wallet": "LIVE ($10,000.00)",
+        "scores": "UNAVAILABLE (no synthetic)",
+        "agent_log": "UNAVAILABLE (no fabricated)"
+      }
     },
     "G10": {
       "status": "PASS",
@@ -85,7 +130,13 @@
         "docs/terminal-replica/soak_result.json",
         "docs/terminal-replica/G10_STABILITY.md"
       ],
-      "metrics": { "websocket": "BLOCKED (frozen hard rule)", "sse": "BLOCKED (frozen file)", "fps": 60, "heap_growth_mb": 0, "page_errors": 0 }
+      "metrics": {
+        "websocket": "BLOCKED (frozen hard rule)",
+        "sse": "BLOCKED (frozen file)",
+        "fps": 60,
+        "heap_growth_mb": 0,
+        "page_errors": 0
+      }
     },
     "G11": {
       "status": "PASS",
@@ -94,67 +145,130 @@
         "docs/terminal-replica/G11_FINAL_ACCEPTANCE.md",
         "docs/terminal-replica/acceptance.json"
       ],
-      "metrics": { "vitest_passed": 261, "e2e_passed": 7, "build_exit": 0 }
+      "metrics": {
+        "vitest_passed": 261,
+        "e2e_passed": 7,
+        "build_exit": 0
+      }
     },
     "G12": {
       "status": "PASS",
       "title": "版本同步与成果保护（SHA/origin/bundle/敏感扫描/推送核实）",
-      "evidence": ["docs/terminal-replica/G12_VERSION_SYNC.md", "docs/terminal-replica/release-manifest.json"],
-      "metrics": { "push_verified": "git ls-remote SHA 一致", "sensitive_scan": "CLEAN", "bundle_sha256": "502eee5680e4c9da792a606b97d8e8c02d7762c56862b19a0d7080342ff997f2" }
+      "evidence": [
+        "docs/terminal-replica/G12_VERSION_SYNC.md",
+        "docs/terminal-replica/release-manifest.json"
+      ],
+      "metrics": {
+        "push_verified": "git ls-remote SHA 一致",
+        "sensitive_scan": "CLEAN",
+        "bundle_sha256": "502eee5680e4c9da792a606b97d8e8c02d7762c56862b19a0d7080342ff997f2"
+      }
     },
     "G13": {
       "status": "PARTIAL",
       "title": "视频视觉完全复刻（彩色轨迹 + 字体本地化 + 15 区域）",
-      "evidence": ["src/terminal/three/FairPTorus.tsx", "docs/terminal-replica/G13_VISUAL_FINAL.md"],
-      "metrics": { "panel_boundary_error_px": 0, "font_localized": "JetBrains Mono (document.fonts 验证)", "trails": 6, "torus_inner_hole_offset": "PARTIAL（略偏左，未达明显偏右）" }
+      "evidence": [
+        "src/terminal/three/FairPTorus.tsx",
+        "docs/terminal-replica/G13_VISUAL_FINAL.md"
+      ],
+      "metrics": {
+        "panel_boundary_error_px": 0,
+        "font_localized": "JetBrains Mono (document.fonts 验证)",
+        "trails": 6,
+        "torus_inner_hole_offset": "PARTIAL（略偏左，未达明显偏右）"
+      }
     },
     "G14": {
       "status": "PASS",
       "title": "真实行情恢复（symbols JSON 数组修复 + Pearson 相关性映射）",
-      "evidence": ["src/terminal/adapters/real.ts", "docs/terminal-replica/G14_MARKET_DATA.md"],
-      "metrics": { "ticker": "LIVE (Binance REST)", "correlation": "REAL CORR (Pearson)", "multi_source": "PARTIAL（仅 Binance 可达，其余 BLOCKED）" }
+      "evidence": [
+        "src/terminal/adapters/real.ts",
+        "docs/terminal-replica/G14_MARKET_DATA.md"
+      ],
+      "metrics": {
+        "ticker": "LIVE (Binance REST)",
+        "correlation": "REAL CORR (Pearson)",
+        "multi_source": "PARTIAL（仅 Binance 可达，其余 BLOCKED）"
+      }
     },
     "G15": {
       "status": "PASS",
       "title": "实时通信层 Event Bridge（独立只读 SSE，冻结文件未改）",
-      "evidence": ["server/event-bridge.mjs", "docs/terminal-replica/G15_EVENT_BRIDGE.md"],
-      "metrics": { "channel": "SSE (REST polling-generated)", "websocket": "BLOCKED", "frozen_files": "byte-identical" }
+      "evidence": [
+        "server/event-bridge.mjs",
+        "docs/terminal-replica/G15_EVENT_BRIDGE.md"
+      ],
+      "metrics": {
+        "channel": "SSE (REST polling-generated)",
+        "websocket": "BLOCKED",
+        "frozen_files": "byte-identical"
+      }
     },
     "G16": {
       "status": "PARTIAL",
       "title": "AI 多智能体（七类角色 Schema + Model Router）",
-      "evidence": ["server/ai/agent-roles.mjs", "docs/terminal-replica/G16_AI_RUNTIME.md"],
-      "metrics": { "roles": 7, "callable_provider": "MiniMax M3 (last4=PZow, HTTP 200)", "other_providers": "BLOCKED (无 key)" }
+      "evidence": [
+        "server/ai/agent-roles.mjs",
+        "docs/terminal-replica/G16_AI_RUNTIME.md"
+      ],
+      "metrics": {
+        "roles": 7,
+        "callable_provider": "MiniMax M3 (last4=PZow, HTTP 200)",
+        "other_providers": "BLOCKED (无 key)"
+      }
     },
     "G17": {
       "status": "PASS",
       "title": "统一产品运行架构（唯一入口 + 端口注册表 + 进程管理器）",
-      "evidence": ["scripts/service-manager.mjs", "docs/terminal-replica/G17_RUNTIME_TOPOLOGY.md"],
-      "metrics": { "entry": "JEV 4781/4791", "services_healthy": 3, "pid_5200": "已回收" }
+      "evidence": [
+        "scripts/service-manager.mjs",
+        "docs/terminal-replica/G17_RUNTIME_TOPOLOGY.md"
+      ],
+      "metrics": {
+        "entry": "JEV 4781/4791",
+        "services_healthy": 3,
+        "pid_5200": "已回收"
+      }
     },
     "G18": {
-      "status": "PASS",
-      "title": "无人值守模拟运行（Supervisor fail-closed + 故障测试 + HOLD）",
-      "evidence": ["scripts/fault_tests.mjs", "docs/terminal-replica/G18_SOAK_REPORT.md"],
-      "metrics": { "supervisor": "HOLD (fail-closed, canStart=false)", "fault_tests": "11 PASS / 0 FAIL", "trading_mode": "paper" }
+      "status": "PARTIAL",
+      "title": "无人值守模拟运行（Supervisor fail-closed + 真实故障注入 + instrumented soak）",
+      "evidence": [
+        "scripts/fault_tests.mjs",
+        "scripts/soak_test.mjs",
+        "docs/terminal-replica/G18_SOAK_REPORT.md"
+      ],
+      "metrics": {
+        "supervisor": "HOLD (fail-closed, canStart=false)",
+        "fault_tests": "11 PASS / 0 FAIL / 1 CHECK（G21-P2 真实故障注入化）",
+        "soak": "instrumented v2 完成：30min / 30 采样 / SSE named_total=1908（ticker=1785,heartbeat=121,hello=1,snapshot=1）/ 0 运行期错误 / fps 59-61 / heap 无泄漏",
+        "trading_mode": "paper",
+        "soak_sse_events": 1908,
+        "soak_sse_errors": 0,
+        "soak_runtime_errors": 0
+      }
     },
     "G19": {
-      "status": "PASS",
+      "status": "PARTIAL",
       "title": "最终验收与版本冻结（全量测试记录 + SHA256SUMS + RC1 冻结）",
-      "evidence": ["docs/terminal-replica/G19_RELEASE_ACCEPTANCE.md", "docs/terminal-replica/SHA256SUMS"],
+      "evidence": [
+        "docs/terminal-replica/G19_RELEASE_ACCEPTANCE.md",
+        "docs/terminal-replica/SHA256SUMS"
+      ],
       "metrics": {
-        "vitest": "261 passed / 3 skipped / exit 0 / 10.09s",
-        "e2e": "7 passed / exit 0 / 38.8s",
-        "build": "exit 0 / 6.39s",
-        "supervisor_tests": "22 pass / exit 0 / 348ms",
-        "risk_tests": "8 pass / exit 0 / 586ms",
-        "fault_tests": "11 PASS / exit 0 / 1.28s",
-        "typecheck": "1 既有错误 (node:fs 类型，不影响构建)"
+        "vitest": "261 passed / 3 skipped / exit 0 / 10.17s",
+        "e2e": "7 passed / exit 0 / 38.5s",
+        "build": "exit 0 / 5.69s",
+        "supervisor_tests": "22 pass / exit 0 / 343ms",
+        "risk_tests": "8 pass / exit 0 / 670ms",
+        "fault_tests": "11 PASS / 1 CHECK / exit 0",
+        "typecheck": "exit 0（G21-P0 已修复 node:fs 类型缺失，加 @types/node）",
+        "note": "G21-P0 修复 typecheck 假绿（缺 @types/node 导致 TS2307）；已加 @types/node + tsconfig types 修复，tsc exit 0 真绿"
       }
     },
     "G20": {
       "status": "PASS",
-      "title": "100% 自主运行升级（纸面闭环 autopilot + 崩溃自愈看门狗）",
+      "title": "100% 自主运行升级（纸面闭环 autopilot + 崩溃自愈看门狗 + 策略硬门禁）",
       "evidence": [
         "server/autopilot.mjs",
         "scripts/autopilot_e2e.mjs",
@@ -162,29 +276,59 @@
         "docs/terminal-replica/AUTOPILOT_100PCT.md"
       ],
       "metrics": {
-        "autopilot_e2e": "12 PASS / 0 FAIL",
+        "autopilot_e2e": "14 PASS / 0 FAIL（G21-P3 真正闭环：实际启动服务 + 调 /tick）",
         "real_fill": "cash 10000 → 9953.20 (真实纸面成交)",
         "idempotency": "重复 clientOrderId → HTTP 200 账本不变",
-        "watchdog_selfheal": "kill PID3960 → 10s 自动重启 PID17484",
+        "watchdog_selfheal": "kill 后自动重启 + 日志轮转（G21-P4）",
+        "strategy_gate": "硬门禁 STRATEGY_VALIDATED=false → 全 HOLD（未回测/样本外/PAPER Gate 不下单）",
+        "tick_concurrency_lock": "并发 /tick 一 200 一 409",
+        "kline_freshness": "真实 kline 时间戳 + 5min 新鲜度校验",
         "vitest_regression": "261 passed / 3 skipped / exit 0",
         "hard_constraint": "fail-closed 默认 OFF；仅 PAPER；冻结文件未改"
+      }
+    },
+    "G21": {
+      "status": "PARTIAL",
+      "title": "FINAL AUDIT CORRECTION & RELEASE GATE（P0-P7 审计修正）",
+      "evidence": [
+        "docs/terminal-replica/G21_FINAL_AUDIT.md",
+        "scripts/soak_test.mjs（instrumentation 修复）",
+        "scripts/fault_tests.mjs（真实注入化）",
+        "scripts/autopilot_e2e.mjs（真正闭环）",
+        "scripts/service-manager.mjs（watchdog）",
+        "server/event-bridge.mjs（CORS 收紧）"
+      ],
+      "metrics": {
+        "p0_ci_typecheck": "tsc exit 0（@types/node 修复 TS2307）",
+        "p1_soak": "30min instrumented，SSE named_total=1908，0 运行期错误",
+        "p2_fault": "11 PASS / 1 CHECK（真实注入）",
+        "p3_autopilot": "14 PASS（真正 /tick 闭环 + 硬门禁 HOLD-only）",
+        "p4_watchdog": "崩溃自愈 kill→重启 + 日志轮转",
+        "p5_cors": "/events + /health 均收紧，evil=403 白名单=200",
+        "p7": "本地全绿，GitHub CI 推送后确认"
       }
     }
   },
   "known_gaps": [
-    "环面内孔精确偏右幅度未完全达成（G13 标记 PARTIAL，当前略偏左，需像素级工具定论）",
-    "环面填充度上下留白仍偏大（G13 内容密度中部 -5.7pp）",
-    "参考帧无粗边框紧凑布局 vs 细边框面板的边框样式细微差异（G13）",
-    "多源行情仅 Binance 可达，其余源地域限制 BLOCKED（G14，不绕过）",
-    "WebSocket 仍 BLOCKED（后端冻结硬规则）；SSE 为 Event Bridge REST 轮询生成（G15，如实标注）",
-    "七类 AI 角色真实 LLM 调用未发起，仅 MiniMax 有 callable key（G16，不虚构 Agent 活动）",
-    "崩溃恢复无自动 watchdog、日志轮转无自动化（G17 PARTIAL）",
-    "30 天 Paper Trading 证据需真实时间积累，不加速模拟（G18）"
+    "G13 视觉精确度仍有差距：环面内孔偏右幅度未完全达成（略偏左），填充度上下留白偏大，边框样式细微差异",
+    "G14 多源行情仍受限：仅 Binance 可达，其余源地域限制 BLOCKED（不绕过）",
+    "G15 SSE 是 REST 轮询生成，非原生推送（WebSocket 仍 BLOCKED，如实标注）",
+    "G16 七类 AI 角色尚未真实运行（仅 MiniMax 有 callable key，其余 BLOCKED，不虚构 Agent 活动）",
+    "G17 尚未完成系统重启后的自动启动验证（Windows 开机恢复仅提供可选配置说明，未授权改计划任务）",
+    "G18 30 天运行尚未完成（需真实时间积累，不加速模拟）",
+    "G20 均值回归策略【未经历史回测/样本外验证】，硬门禁 STRATEGY_VALIDATED=false 强制 HOLD-only，绝不自动下单",
+    "G20 autopilot 仅 PAPER 纸面，真实资金/付费/提权/生产发布仍人工独立授权（红线不破）",
+    "npm audit 剩余 6 项漏洞（2 critical 来自 vitest/tinypool 测试框架、2 high 来自 postcss/source-map-js 构建期、2 moderate），均非生产运行时依赖，需 vitest@5/vite@5.4.21 breaking 升级，已记录风险不 force fix"
   ],
   "honesty": {
     "websocket": "BLOCKED（后端冻结硬规则，绝不伪造 WS LIVE）",
     "sse": "Event Bridge 独立只读 SSE（REST polling-generated，如实标注来源与延迟，绝不标注原生推送）",
-    "data_domain": ["LIVE (Binance REST)", "DEMO", "PUBLIC_PAPER", "UNAVAILABLE"],
+    "data_domain": [
+      "LIVE (Binance REST)",
+      "DEMO",
+      "PUBLIC_PAPER",
+      "UNAVAILABLE"
+    ],
     "real_money": false,
     "real_exchange_orders": false,
     "ledger_authority": "server-authoritative-paper（前端只读）",

@@ -45,6 +45,18 @@ const ORDER_QUANTITY = 0.001;     // 每笔固定数量（BTC/ETH 的小数单�
 const MIN_NOTIONAL_USD = 5;       // 风控下限（与 risk-gate 默认一致）
 
 // ---------------------------------------------------------------------------
+// 策略硬门禁（G21-P3）：没有经过历史回测 + 样本外验证 + PAPER Gate 的策略，
+// 默认只能 HOLD。当前均值回归策略【未经历史回测 / 未经样本外验证】，
+// 因此 STRATEGY_VALIDATED 默认 false → decide() 全部产出 HOLD，绝不自动下单。
+// 只有在提供真实的回测 + 样本外 + PAPER Gate 证据后，才能显式置 true。
+// 本实现【绝不】把均值回归描述为"已验证盈利策略"。
+// ---------------------------------------------------------------------------
+const STRATEGY_VALIDATED = (process.env.JEV_STRATEGY_VALIDATED === "1"); // 默认 false → HOLD-only
+const STRATEGY_VALIDATION_NOTE = STRATEGY_VALIDATED
+  ? "strategy validated via backtest + out-of-sample + PAPER gate"
+  : "strategy NOT validated (no backtest / out-of-sample / PAPER gate) → HOLD-only per G21-P3 hard gate";
+
+// ---------------------------------------------------------------------------
 // 基础工具
 // ---------------------------------------------------------------------------
 function nowIso() { return new Date().toISOString(); }
@@ -97,11 +109,24 @@ async function jevFetch(pathname, opts = {}) {
   await ensureSession();
   const headers = { "Content-Type": "application/json", ...(opts.headers || {}) };
   if (sessionCookie) headers.Cookie = sessionCookie;
-  const res = await fetch(`${JEV_BACKEND}${pathname}`, { ...opts, headers });
-  const text = await res.text();
-  let json = null;
-  try { json = JSON.parse(text); } catch { /* non-json */ }
-  return { status: res.status, json, text };
+  // G21-P3：所有上游请求加超时 + 取消（AbortController）
+  const timeoutMs = opts.timeoutMs || 10000;
+  const ac = new AbortController();
+  const timer = setTimeout(() => ac.abort(), timeoutMs);
+  try {
+    const res = await fetch(`${JEV_BACKEND}${pathname}`, { ...opts, headers, signal: ac.signal });
+    const text = await res.text();
+    let json = null;
+    try { json = JSON.parse(text); } catch { /* non-json */ }
+    return { status: res.status, json, text };
+  } catch (e) {
+    if (ac.signal.aborted) {
+      return { status: 0, json: null, text: "", error: `upstream timeout after ${timeoutMs}ms`, timedOut: true };
+    }
+    return { status: 0, json: null, text: "", error: e.message };
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 // 真实行情：ticker（多标的 24hr）
@@ -116,13 +141,17 @@ async function fetchTickers(symbols) {
 }
 
 // 真实行情：klines（收盘价序列，用于 z-score）
+// 返回 { closes: number[], lastOpenTimeMs: number|null }，其中 lastOpenTimeMs 是
+// 最后一根 kline 的真实开盘时间（非"获取时间"），用于新鲜度校验，绝不重新标记为当前时间。
 async function fetchKlines(symbol, interval = "1m", limit = LOOKBACK_MIN) {
   const r = await jevFetch(`/api/jev/market/klines?symbol=${encodeURIComponent(symbol)}&interval=${interval}&limit=${limit}`);
   const arr = Array.isArray(r.json) ? r.json
     : (r.json && Array.isArray(r.json.data)) ? r.json.data
     : (r.json && Array.isArray(r.json.klines)) ? r.json.klines : [];
   // Binance kline: [openTime, open, high, low, close, volume, ...]
-  return arr.map((k) => (Array.isArray(k) ? Number(k[4]) : Number(k.close || k.c || k))).filter((v) => Number.isFinite(v) && v > 0);
+  const closes = arr.map((k) => (Array.isArray(k) ? Number(k[4]) : Number(k.close || k.c || k))).filter((v) => Number.isFinite(v) && v > 0);
+  const lastOpenTime = arr.length && Array.isArray(arr[arr.length - 1]) ? Number(arr[arr.length - 1][0]) : null;
+  return { closes, lastOpenTimeMs: lastOpenTime };
 }
 
 // 权威账户（server-authoritative-paper，只读）
@@ -203,6 +232,14 @@ function decide(tickers, closesBySymbol, account) {
   const decisions = [];
   const positions = (account && account.positions) || {};
 
+  // G21-P3 硬门禁：策略未经回测/样本外/PAPER Gate 验证 → 全部 HOLD，绝不下单
+  if (!STRATEGY_VALIDATED) {
+    for (const symbol of RISK_ALLOWED_SYMBOLS) {
+      decisions.push(makeHoldDecision(symbol, `${STRATEGY_VALIDATION_NOTE}`));
+    }
+    return decisions;
+  }
+
   for (const symbol of RISK_ALLOWED_SYMBOLS) {
     const closes = closesBySymbol[symbol];
     const zResult = computeZScore(closes);
@@ -237,11 +274,14 @@ async function tick() {
   const tickStart = Date.now();
   const out = { ts: nowIso(), mode: MODE, decisions: [], fills: [], risk: [], errors: [] };
 
-  // 1. 行情（真实 Binance via JEV）
+  // 1. 行情（真实 Binance via JEV），记录真实 kline 时间戳
   let tickers = [];
   const closesBySymbol = {};
+  const lastOpenTimeBySymbol = {};
   for (const symbol of RISK_ALLOWED_SYMBOLS) {
-    closesBySymbol[symbol] = await fetchKlines(symbol);
+    const k = await fetchKlines(symbol);
+    closesBySymbol[symbol] = k.closes;
+    lastOpenTimeBySymbol[symbol] = k.lastOpenTimeMs;
   }
   try { tickers = await fetchTickers(RISK_ALLOWED_SYMBOLS); } catch (e) {
     out.errors.push(`ticker fetch failed: ${e.message}`);
@@ -262,15 +302,27 @@ async function tick() {
     // 构造风控闸需要的 market context（mark_quality=verified，真实出网 klines）
     const closes = closesBySymbol[d.symbol];
     const lastPrice = closes && closes.length ? closes[closes.length - 1] : null;
-    const context = lastPrice ? {
+    // G21-P3：用真实 kline 开盘时间戳，而非"获取时间"；新鲜度校验见下
+    const lastOpenTime = lastOpenTimeBySymbol[d.symbol];
+    const klineAgeMs = lastOpenTime ? Date.now() - lastOpenTime : null;
+    const context = lastPrice && klineAgeMs != null ? {
       market_context_id: d.marketContextId,
       symbol: d.symbol,
       mark_price: Math.round(lastPrice * 1e8), // 1e8 整数缩放（DB shape）
-      price_ts: nowIso(),
+      price_ts: new Date(lastOpenTime).toISOString(), // 真实 kline 开盘时间
       mark_quality: "verified",
       expires_at: new Date(Date.now() + 60000).toISOString(),
       networkContext: null, // 未声明 → 维持现状（非 synthetic）
+      kline_age_ms: klineAgeMs,
     } : null;
+
+    // G21-P3：新鲜度校验——旧 kline（超过 5 分钟）不得当作当前市场行情下单
+    const STALE_KLINES_MS = 5 * 60 * 1000;
+    if (d.action !== "HOLD" && (!context || klineAgeMs == null || klineAgeMs > STALE_KLINES_MS)) {
+      out.risk.push({ symbol: d.symbol, action: d.action, code: "STALE_KLINES_REJECTED", approved: false, reason: `kline age ${klineAgeMs}ms > ${STALE_KLINES_MS}ms; refuse to trade on stale data` });
+      appendRecord("risk", { symbol: d.symbol, action: d.action, code: "STALE_KLINES_REJECTED", reason: "stale klines" });
+      continue;
+    }
 
     const gate = riskCheck({ decision: d, context, nowMs: Date.now() });
     out.risk.push({ symbol: d.symbol, action: d.action, code: gate.code, approved: gate.approved, reason: gate.reason });
@@ -321,12 +373,12 @@ const server = http.createServer(async (req, res) => {
   };
 
   if (u.pathname === "/health") {
-    send(200, { ok: true, mode: MODE, channel: "PAPER", websocket: "BLOCKED", uptimeMs: process.uptime() * 1000 });
+    send(200, { ok: true, mode: MODE, channel: "PAPER", websocket: "BLOCKED", uptimeMs: process.uptime() * 1000, strategyValidated: STRATEGY_VALIDATED });
     return;
   }
   if (u.pathname === "/metrics") {
     const hb = fs.existsSync(HEARTBEAT_PATH) ? JSON.parse(fs.readFileSync(HEARTBEAT_PATH, "utf8")) : null;
-    send(200, { mode: MODE, heartbeat: hb, tickIntervalMs: TICK_INTERVAL_MS, riskWhitelist: RISK_ALLOWED_SYMBOLS.slice() });
+    send(200, { mode: MODE, heartbeat: hb, tickIntervalMs: TICK_INTERVAL_MS, riskWhitelist: RISK_ALLOWED_SYMBOLS.slice(), strategyValidated: STRATEGY_VALIDATED, strategyValidationNote: STRATEGY_VALIDATION_NOTE });
     return;
   }
   if (u.pathname === "/tick" && req.method === "POST") {
@@ -379,4 +431,16 @@ function main() {
   process.on("SIGTERM", shutdown);
 }
 
-main();
+// ---------------------------------------------------------------------------
+// 导出（供 E2E 单测真实函数，避免测试脚本自造决策冒充）
+// 仅当被 import 时导出；直接 `node server/autopilot.mjs` 执行时走 main()。
+// ---------------------------------------------------------------------------
+export { decide, computeZScore, tick, STRATEGY_VALIDATED, STRATEGY_VALIDATION_NOTE, RISK_ALLOWED_SYMBOLS };
+
+// 仅直接执行（非 import）时启动常驻循环。
+// 判断标准：process.argv[1] 是脚本路径且以 autopilot.mjs 结尾。
+// import 时（如 e2e 测试）argv[1] 是测试脚本，不会触发 main()。
+const isDirectRun = process.argv[1] && process.argv[1].replace(/\\/g, "/").endsWith("autopilot.mjs");
+if (isDirectRun) {
+  main();
+}

@@ -8,6 +8,8 @@
 // Windows 原生：纯 Node stdlib（netstat 不可用，用 fetch 健康探测 + 进程表）。
 
 import { spawn } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
 
 /* —— 端口注册表（唯一事实来源） —— */
 export const SERVICES = Object.freeze([
@@ -27,11 +29,11 @@ export const SERVICES = Object.freeze([
     name: "JEV 前端（视频复刻终端）",
     port: 4781,
     health: "/terminal.html",
-    cmd: "npx",
-    args: ["vite", "--host", "127.0.0.1", "--port", "4781"],
+    cmd: "node",
+    args: ["node_modules/vite/bin/vite.js", "--host", "127.0.0.1", "--port", "4781"],
     cwd: process.cwd(),
     required: true,
-    note: "唯一产品前端入口（#real 切真实数据）",
+    note: "唯一产品前端入口（#real 切真实数据）；直接 node 调 vite bin 避免 npx fork 失败",
   },
   {
     id: "event-bridge",
@@ -80,16 +82,48 @@ export const SERVICES = Object.freeze([
   },
 ]);
 
-/* —— 健康探测 —— */
+/* —— 健康探测 ——
+ * G21-P4 硬约束：
+ *   1. 必须 HTTP 200（不是 <500）
+ *   2. JSON 健康端点必须 ok=true
+ *   3. 404/401 绝不认定为健康
+ *   4. autopilot 额外检查 heartbeat lastTickMs（心跳过期 = 不健康）
+ */
 async function probe(port, healthPath) {
   try {
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), 3000);
     const res = await fetch(`http://127.0.0.1:${port}${healthPath}`, { signal: ctrl.signal });
     clearTimeout(t);
-    return res.ok || res.status < 500;
+    if (res.status !== 200) return false; // 404/401/5xx 一律不健康
+    // JSON 健康端点：解析并检查 ok=true（若 body 是 JSON）
+    const text = await res.text().catch(() => "");
+    if (text.trim().startsWith("{")) {
+      try {
+        const j = JSON.parse(text);
+        if (j && typeof j.ok === "boolean") return j.ok === true;
+      } catch { /* 非 JSON，回退到 200 即健康 */ }
+    }
+    return true;
   } catch {
     return false;
+  }
+}
+
+/* —— autopilot 心跳探测（G21-P4 第 4/5 条） ——
+ * 读 autopilot 写的心跳文件，检查 lastTickMs 是否过期（默认 5 分钟无 tick 视为心跳过期）。
+ * 心跳过期 → 返回 false（应触发重启恢复）。 */
+export function probeAutopilotHeartbeat({ staleMs = 5 * 60 * 1000 } = {}) {
+  try {
+    const p = "server/runtime/autopilot-heartbeat.json";
+    if (!fs.existsSync(p)) return { ok: false, reason: "no heartbeat file" };
+    const hb = JSON.parse(fs.readFileSync(p, "utf8"));
+    const lastTickMs = hb.lastTickMs ?? hb.lastBeatMs ?? 0;
+    const age = Date.now() - lastTickMs;
+    if (age > staleMs) return { ok: false, reason: `heartbeat stale (${age}ms > ${staleMs}ms)`, lastTickMs, ageMs: age };
+    return { ok: true, lastTickMs, ageMs: age };
+  } catch (e) {
+    return { ok: false, reason: "heartbeat read error: " + e.message };
   }
 }
 
@@ -129,7 +163,38 @@ export async function startService(id) {
   return { ok: true, started: true, pid: child.pid, note: `${s.name} 启动中（PID ${child.pid}）` };
 }
 
-/* —— watchdog：崩溃自愈（定期探测 + 自动重启，带最大重启次数防抖） —— */
+/* —— 日志（独立文件 + 轮转，G21-P4 第 10 条） —— */
+const LOG_DIR = path.join(process.cwd(), "server", "runtime", "watchdog-logs");
+const MAX_LOG_BYTES = 1024 * 1024; // 1MB 轮转阈值
+const MAX_LOG_FILES = 5; // 保留 5 个历史轮转文件
+
+function ensureLogDir() { fs.mkdirSync(LOG_DIR, { recursive: true }); }
+
+function rotateIfNeeded(logPath) {
+  if (!fs.existsSync(logPath)) return;
+  const size = fs.statSync(logPath).size;
+  if (size < MAX_LOG_BYTES) return;
+  for (let i = MAX_LOG_FILES - 1; i >= 1; i--) {
+    const old = `${logPath}.${i}`;
+    const next = `${logPath}.${i + 1}`;
+    if (fs.existsSync(old)) fs.renameSync(old, next);
+  }
+  fs.renameSync(logPath, `${logPath}.1`);
+}
+
+function wlog(serviceId, line) {
+  ensureLogDir();
+  const logPath = path.join(LOG_DIR, `${serviceId}.log`);
+  rotateIfNeeded(logPath);
+  fs.appendFileSync(logPath, `[${new Date().toISOString()}] ${line}\n`);
+}
+
+/* —— watchdog：崩溃自愈（定期探测 + 自动重启，带最大重启次数防抖） ——
+ * G21-P4 增强：
+ *   - autopilot 额外检查 heartbeat lastTickMs（心跳过期 → 重启恢复）
+ *   - 重启失败报警（写日志 + stderr）
+ *   - 日志写独立文件 + 轮转
+ */
 export async function watchdog(ids, { intervalMs = 10000, maxRestarts = 5 } = {}) {
   const targets = ids && ids.length
     ? SERVICES.filter((s) => ids.includes(s.id))
@@ -139,17 +204,36 @@ export async function watchdog(ids, { intervalMs = 10000, maxRestarts = 5 } = {}
 
   const loop = async () => {
     for (const s of targets) {
-      const ok = await probe(s.port, s.health);
+      let ok = await probe(s.port, s.health);
+      // autopilot 专项：即使端口 200，心跳过期也算不健康
+      if (ok && s.id === "autopilot") {
+        const hb = await probeAutopilotHeartbeat();
+        if (!hb.ok) {
+          ok = false;
+          console.log(`  [watchdog] ${s.id} 心跳过期（${hb.reason}），标记不健康`);
+          wlog(s.id, `heartbeat stale: ${hb.reason}`);
+        }
+      }
       if (!ok) {
         const count = restartCount.get(s.id) || 0;
         if (count >= maxRestarts) {
-          console.log(`  [watchdog] ${s.id} 已达最大重启次数（${maxRestarts}），停止自愈，需人工介入`);
+          const alarm = `[ALARM] ${s.id} 已达最大重启次数（${maxRestarts}），停止自愈，需人工介入`;
+          console.log("  [watchdog] " + alarm);
+          wlog(s.id, alarm);
           continue;
         }
         console.log(`  [watchdog] ${s.id} 失联，尝试重启（第 ${count + 1}/${maxRestarts} 次）...`);
+        wlog(s.id, `down, restart attempt ${count + 1}/${maxRestarts}`);
         const r = await startService(s.id);
         restartCount.set(s.id, count + 1);
-        console.log(`  [watchdog] ${s.id}: ${r.error || r.note}`);
+        if (r.error) {
+          const alarm = `[ALARM] ${s.id} 重启失败: ${r.error}`;
+          console.error("  [watchdog] " + alarm);
+          wlog(s.id, alarm);
+        } else {
+          console.log(`  [watchdog] ${s.id}: ${r.note}`);
+          wlog(s.id, `restarted: ${r.note}`);
+        }
       } else {
         restartCount.set(s.id, 0); // 健康则重置重启计数
       }
@@ -196,7 +280,8 @@ async function main() {
   }
 }
 
-/* 直接执行入口：用 endsWith 判断（避免中文路径下 import.meta.url URL 编码与 argv[1] 不匹配） */
-if (import.meta.url.endsWith("service-manager.mjs")) {
+/* 直接执行入口：仅当 argv[1] 指向 service-manager.mjs 时执行（import 时不触发） */
+const isDirectRun = process.argv[1] && process.argv[1].replace(/\\/g, "/").endsWith("service-manager.mjs");
+if (isDirectRun) {
   main().catch((e) => { console.error(e); process.exit(1); });
 }
