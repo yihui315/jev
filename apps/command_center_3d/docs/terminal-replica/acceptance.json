@@ -5,8 +5,8 @@
   "repo": "jev_quantproof",
   "branch": "feat/jev-terminal-video-replica",
   "baseline_commit": "87fa1b5d3a8d745a0271d4d39cc4ef83721a9091",
-  "source_commit": "f1e0387473b64f348eb20f0905cc3175da54dad4",
-  "head_commit": "f1e0387473b64f348eb20f0905cc3175da54dad4",
+  "source_commit": "07818b9b1e4162bfeb1a462c594f7f2adc4ea4de",
+  "head_commit": "07818b9b1e4162bfeb1a462c594f7f2adc4ea4de",
   "stages": {
     "G0": {
       "status": "PASS",
@@ -150,6 +150,24 @@
         "risk_tests": "8 pass / exit 0 / 586ms",
         "fault_tests": "11 PASS / exit 0 / 1.28s",
         "typecheck": "1 既有错误 (node:fs 类型，不影响构建)"
+      }
+    },
+    "G20": {
+      "status": "PASS",
+      "title": "100% 自主运行升级（纸面闭环 autopilot + 崩溃自愈看门狗）",
+      "evidence": [
+        "server/autopilot.mjs",
+        "scripts/autopilot_e2e.mjs",
+        "scripts/service-manager.mjs",
+        "docs/terminal-replica/AUTOPILOT_100PCT.md"
+      ],
+      "metrics": {
+        "autopilot_e2e": "12 PASS / 0 FAIL",
+        "real_fill": "cash 10000 → 9953.20 (真实纸面成交)",
+        "idempotency": "重复 clientOrderId → HTTP 200 账本不变",
+        "watchdog_selfheal": "kill PID3960 → 10s 自动重启 PID17484",
+        "vitest_regression": "261 passed / 3 skipped / exit 0",
+        "hard_constraint": "fail-closed 默认 OFF；仅 PAPER；冻结文件未改"
       }
     }
   },
