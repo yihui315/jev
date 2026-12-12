@@ -1,0 +1,114 @@
+{
+  "schema": "jev-wtip-schema-inventory",
+  "version": 1,
+  "generated_utc": "2026-12-13T06:51:15+08:00",
+  "baseline_commit": "e2a539e38915a3d8eb035115441389ad4dc1fd99",
+  "db_path": "apps/command_center_3d/server/runtime/trading_desk.sqlite",
+
+  "applied_migrations": [
+    { "name": "0001_paper_ledger.sql", "applied_at": "2026-12-10T02:55:00.854Z" },
+    { "name": "0002_server_paper_engine.sql", "applied_at": "2026-12-10T02:55:01.158Z" },
+    { "name": "0003_fixed_point.sql", "applied_at": "2026-12-10T02:55:01.471Z" }
+  ],
+
+  "migration_sources": {
+    "engine_migrations": "apps/command_center_3d/server/engine/migrations/ (0001-0005, 5 files, frozen)",
+    "ai_migrations": "apps/command_center_3d/server/ai/migrations/ (0006-0007, 2 files, outside frozen tree)",
+    "vendor_migrations": "apps/command_center_3d/vendor/nr_trusted/migrations/ (0001-0003, 3 files, snapshot copy)",
+    "external_worktree": "D:/数据分析/.workbuddy/v43-worktrees/nr-trusted/migrations/ (0001-0005, 5 files, CRLF)"
+  },
+
+  "migration_registry": [
+    { "id": "0001", "name": "paper_ledger", "status": "APPLIED", "tables": ["paper_sessions", "paper_events"] },
+    { "id": "0002", "name": "server_paper_engine", "status": "APPLIED", "tables": ["paper_accounts", "paper_orders", "paper_fills", "paper_server_events"] },
+    { "id": "0003", "name": "fixed_point", "status": "APPLIED", "tables": ["paper_orders(INTEGER)", "paper_fills(INTEGER)"] },
+    { "id": "0004", "name": "strategy_registry", "status": "DEFINED_NOT_APPLIED", "tables": ["strategy_versions", "research_runs", "backtest_results", "oos_results", "risk_rejections", "daily_performance"] },
+    { "id": "0005", "name": "equity_snapshots", "status": "DEFINED_NOT_APPLIED", "tables": ["paper_equity_snapshots", "strategy_events", "verification_nonces", "verification_receipts"] },
+    { "id": "0006", "name": "ai_decisions", "status": "DEFINED_NOT_APPLIED", "location": "server/ai/migrations", "tables": ["ai_market_contexts", "ai_decisions", "decision_order_links"] },
+    { "id": "0007", "name": "phase_b_authz", "status": "DEFINED_NOT_APPLIED", "location": "server/ai/migrations", "tables": ["grant_consumption", "grant_revocation", "audit_anchor"] }
+  ],
+
+  "actual_tables": [
+    "paper_accounts",
+    "paper_events",
+    "paper_fills",
+    "paper_orders",
+    "paper_server_events",
+    "paper_sessions",
+    "schema_migrations",
+    "sqlite_sequence"
+  ],
+
+  "table_inventory": {
+    "paper_sessions": { "migration": "0001", "rows_estimate": "~124", "purpose": "纸面会话" },
+    "paper_events": { "migration": "0001", "rows": 0, "purpose": "遗留浏览器快照/研究审计日志（冻结）" },
+    "paper_accounts": { "migration": "0002", "rows": 87, "purpose": "权威账户（state_json 信封 + state_hash 防篡改）" },
+    "paper_orders": { "migration": "0002/0003", "rows": 45, "purpose": "订单（0003 后 INTEGER 定点）" },
+    "paper_fills": { "migration": "0002/0003", "rows": 45, "purpose": "成交（0003 后 INTEGER 定点）" },
+    "paper_server_events": { "migration": "0002", "rows": "~222", "purpose": "权威重放链（previousStateHash→stateHash）" },
+    "schema_migrations": { "migration": "adapter", "rows": 3, "purpose": "迁移跟踪" }
+  },
+
+  "missing_tables": [
+    "paper_orders_fp (0003 中间表，已被 adapter 清理，正常)",
+    "paper_fills_fp (0003 中间表，已被 adapter 清理，正常)",
+    "strategy_versions (0004 未应用)",
+    "research_runs (0004 未应用)",
+    "backtest_results (0004 未应用)",
+    "oos_results (0004 未应用)",
+    "risk_rejections (0004 未应用)",
+    "daily_performance (0004 未应用)",
+    "paper_equity_snapshots (0005 未应用)",
+    "strategy_events (0005 未应用)",
+    "verification_nonces (0005 未应用)",
+    "verification_receipts (0005 未应用)",
+    "ai_market_contexts (0006 未应用)",
+    "ai_decisions (0006 未应用)",
+    "decision_order_links (0006 未应用)",
+    "grant_consumption (0007 未应用)",
+    "grant_revocation (0007 未应用)",
+    "audit_anchor (0007 未应用)"
+  ],
+
+  "check_constraints_verified": {
+    "paper_orders_side_check": "EXISTS — CHECK(side IN ('BUY','SELL'))",
+    "paper_orders_order_type_check": "EXISTS — CHECK(order_type IN ('MARKET','LIMIT'))",
+    "correction_to_prior_conclusion": "此前 data-engineer 记录「F4 0003 丢 CHECK 约束」经本次实测需修正：paper_orders 表的 side/order_type CHECK 约束完整存在，未丢失。",
+    "verification_method": "PRAGMA table_info + 读取 sqlite_master 建表 SQL 原文"
+  },
+
+  "indexes": [
+    "idx_paper_events_session_seq -> paper_events",
+    "idx_paper_events_type_time -> paper_events",
+    "idx_paper_fills_session_time -> paper_fills",
+    "idx_paper_orders_session_status -> paper_orders",
+    "idx_paper_server_events_session_command -> paper_server_events",
+    "idx_paper_server_events_session_seq -> paper_server_events"
+  ],
+
+  "triggers": [],
+
+  "foreign_keys": [
+    "paper_events.session_id -> paper_sessions.session_id",
+    "paper_accounts.session_id -> paper_sessions.session_id",
+    "paper_orders.session_id -> paper_sessions.session_id",
+    "paper_fills.order_id -> paper_orders.order_id",
+    "paper_fills.session_id -> paper_sessions.session_id"
+  ],
+
+  "expected_schema_version": {
+    "value": 3,
+    "source": "server/engine/_lib/schema-version.mjs EXPECTED_SCHEMA_VERSION",
+    "actual_db_migrations": 3,
+    "consistency": "一致（3 == 3）",
+    "comment_issue": "schema-version.mjs 注释「与 migrations/ 下迁移文件数一致」有误导，目录实际 5 个文件；应改为「与已应用的迁移数一致」",
+    "note": "0004-0007 尚未应用，若应用则 EXPECTED_SCHEMA_VERSION 需同步更新，否则版本核验 fail-closed"
+  },
+
+  "governance_gaps": [
+    "迁移源分裂：d1_adapter.mjs 硬编码外部 worktree 迁移路径，且 MIGRATIONS 数组只含 0001-0003，漏掉 0004/0005",
+    "迁移 runner 未接入 server/ai/migrations 的 0006/0007",
+    "无一致性备份机制（当前直接依赖 WAL，未提供 checkpoint 后的一致性快照流程）",
+    "research 数据库未独立（研究结果暂无持久化落点）"
+  ]
+}

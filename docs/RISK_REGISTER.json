@@ -1,0 +1,109 @@
+{
+  "schema": "jev-wtip-risk-register",
+  "version": 1,
+  "generated_utc": "2026-12-13T06:51:15+08:00",
+  "baseline_commit": "e2a539e38915a3d8eb035115441389ad4dc1fd99",
+  "severity_enum": ["CRITICAL", "HIGH", "MEDIUM", "LOW"],
+
+  "risks": [
+    {
+      "id": "R0-ENGINE-SPLIT-BRAIN",
+      "title": "引擎双路径硬编码外部 worktree",
+      "severity": "HIGH",
+      "probability": "已发生",
+      "impact": "运行时加载的引擎/migration 路径未 git 锚定，外部 worktree 变更即产生不可追踪漂移；外部 worktree 缺 schema-version.mjs",
+      "owner": "高屋建",
+      "milestone": "M0",
+      "mitigation": "默认路径 resolve 到仓库内；保留 JCC_ENGINE_DIR/JCC_NR_TRUSTED 显式覆盖；运行时报告实际引擎 SHA",
+      "status": "IN_PROGRESS"
+    },
+    {
+      "id": "R1-MIGRATION-SPLIT-BRAIN",
+      "title": "迁移源分裂 + 迁移 runner 只跑 0001-0003",
+      "severity": "HIGH",
+      "probability": "已发生",
+      "impact": "0004/0005 已定义未落库，策略/权益/AI 域 18 张表 MISSING；0006/0007 完全未接入",
+      "owner": "储海量",
+      "milestone": "M1",
+      "mitigation": "迁移 runner 改为依序应用本地 engine/ai/migrations；版本号与迁移清单统一；前向迁移补约束",
+      "status": "NOT_STARTED"
+    },
+    {
+      "id": "R2-CHECK-CONSTRAINT",
+      "title": "0003 重建丢失 side/order_type 约束（历史记录）",
+      "severity": "MEDIUM",
+      "probability": "已核验为误报",
+      "impact": "经本次实测，paper_orders 表 CHECK 约束完整存在，无需修复",
+      "owner": "储海量",
+      "milestone": "M1",
+      "mitigation": "记录纠正结论，避免基于误报做无谓前向迁移",
+      "status": "RESOLVED_AS_FALSE_POSITIVE"
+    },
+    {
+      "id": "R3-NO-CONSISTENT-BACKUP",
+      "title": "SQLite 一致性备份机制缺失",
+      "severity": "MEDIUM",
+      "probability": "确定",
+      "impact": "WAL 写入状态下裸拷贝主库文件会得到不一致快照，备份/恢复可能损坏账本",
+      "owner": "储海量",
+      "milestone": "M1",
+      "mitigation": "用 sqlite3 backup API 或 wal_checkpoint(TRUNCATE) 后拷贝；建立副本验证",
+      "status": "NOT_STARTED"
+    },
+    {
+      "id": "R4-G29-30DAY-INCOMPLETE",
+      "title": "30 天验证未满导致运营准入 BLOCKED",
+      "severity": "MEDIUM",
+      "probability": "确定",
+      "impact": "G30 运营准入 BLOCKED（1/30 天）",
+      "owner": "程不宕",
+      "milestone": "M8",
+      "mitigation": "真实时间等待，不伪造天数；持续保存运行证据",
+      "status": "IN_PROGRESS"
+    },
+    {
+      "id": "R5-NO-STRATEGY-PASS",
+      "title": "无策略通过 G25 硬门禁，系统持续 HOLD",
+      "severity": "LOW",
+      "probability": "确定",
+      "impact": "系统当前设计行为是持续 HOLD 零成交，这是自主管理风险的正确表现",
+      "owner": "安智体",
+      "milestone": "M3/M4",
+      "mitigation": "诚实标注「自主交易未激活」；继续研究流水线产出合格策略",
+      "status": "ACCEPTED"
+    },
+    {
+      "id": "R6-MARKET-SINGLE-SOURCE",
+      "title": "市场数据单源 binance.vision",
+      "severity": "MEDIUM",
+      "probability": "中",
+      "impact": "单点故障或数据中断影响研究/决策",
+      "owner": "储海量",
+      "milestone": "M3",
+      "mitigation": "评估备用公开源",
+      "status": "OPEN"
+    },
+    {
+      "id": "R7-NO-RATE-LIMIT",
+      "title": "无 HTTP 层限流/熔断",
+      "severity": "LOW",
+      "probability": "中",
+      "impact": "恶意或异常请求可能压垮本地服务",
+      "owner": "梁承宇",
+      "milestone": "M7",
+      "mitigation": "sidecar 层补令牌桶，不改冻结文件",
+      "status": "OPEN"
+    },
+    {
+      "id": "R8-PORTFOLIO-RISK-NOT-WIRED",
+      "title": "组合风控未接入 Autopilot 执行链路",
+      "severity": "HIGH",
+      "probability": "确定",
+      "impact": "G27 portfolio-risk 纯函数未真实阻断订单进入撮合，组合级风险敞口未被执行链强制",
+      "owner": "程不宕",
+      "milestone": "M2",
+      "mitigation": "接入 autopilot 决策→风控→撮合链路，真实测试每种风险拒绝",
+      "status": "NOT_STARTED"
+    }
+  ]
+}

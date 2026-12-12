@@ -1,0 +1,191 @@
+{
+  "schema": "jev-wtip-goal-matrix",
+  "version": 1,
+  "generated_utc": "2026-12-13T06:51:15+08:00",
+  "baseline_commit": "e2a539e38915a3d8eb035115441389ad4dc1fd99",
+  "branch": "feat/jev-terminal-video-replica",
+  "authority": "高屋建（总架构主理人）",
+  "status_enum": ["PASS", "PARTIAL", "BLOCKED", "FAIL", "NOT_RUN"],
+  "milestones": {
+    "M0_engine_authority": {
+      "title": "消除引擎双路径分裂",
+      "priority": "P0",
+      "status": "IN_PROGRESS",
+      "owner": "高屋建",
+      "evidence": "核实结论：本地 server/engine/_lib 与外部 worktree 10 个文件去 CRLF 归一化后 SHA256 全部一致，无业务/风控/定点/幂等/账本/鉴权任何实质差异。分裂根因 = trading_api.mjs:33 与 d1_adapter.mjs:20 硬编码外部 worktree 绝对路径，且 d1_adapter 迁移列表只含 0001-0003。",
+      "acceptance": [
+        "无未声明外部路径依赖（引擎加载路径可经 JCC_ENGINE_DIR 显式覆盖且默认指向仓库内）",
+        "运行时能报告实际引擎 SHA",
+        "CI 验证引擎与实际运行引擎一致",
+        "冻结纪律无破坏（冻结文件 byte-identical）"
+      ],
+      "verification": "PARTIAL"
+    },
+    "M1_database_governance": {
+      "title": "数据库治理与迁移统一",
+      "priority": "P0",
+      "status": "NOT_STARTED",
+      "owner": "储海量",
+      "evidence": "实测 DB 仅应用 0001-0003 共 3 个迁移；0004/0005 迁移文件存在但未落库（strategy_versions/backtest_results/oos_results/paper_equity_snapshots/verification_receipts 等表 MISSING）；0006/0007 位于 server/ai/migrations 未接入迁移 runner；EXPECTED_SCHEMA_VERSION=3 与实际一致但注释误导。",
+      "acceptance": [
+        "0001-0007 唯一迁移清单建立",
+        "0003 丢失的 side/order_type CHECK 约束核实（实测 paper_orders 表约束完整存在，需重验证 data-engineer 历史结论）",
+        "迁移 runner 改为依序应用本地 engine/ai/migrations，不指外部 worktree",
+        "research 数据库独立",
+        "SQLite 一致性备份机制（非裸拷贝 WAL 主库）"
+      ],
+      "verification": "NOT_RUN"
+    },
+    "M2_portfolio_risk_autopilot": {
+      "title": "组合风控接入 Autopilot 执行链路",
+      "priority": "P0",
+      "status": "NOT_STARTED",
+      "owner": "程不宕",
+      "evidence": "G27 的 portfolio-risk.mjs 为纯函数（20 PASS 单测），尚未接入 autopilot.mjs 的真实执行链路。这是不依赖真实时间的最大代码缺口。",
+      "acceptance": [
+        "策略建议 → 证据准入 → 组合预计风险 → 单笔风控 → 权威撮合 完整链路",
+        "组合风险用预计成交后仓位（非仅当前持仓）",
+        "11 项风险限制全部接入（单资产/组合/相关性/集中度/日亏损/回撤/频率/数据过期/自动暂停/并发预留/减险订单独立）",
+        "风险锁定状态持久化，重启不自动解除熔断",
+        "真实测试每种风险拒绝阻止订单进入撮合"
+      ],
+      "verification": "NOT_RUN"
+    },
+    "M3_research_factory": {
+      "title": "自主研究工厂（持久化研究队列+数据仓库）",
+      "priority": "P1",
+      "status": "NOT_STARTED",
+      "owner": "储海量",
+      "evidence": "8 阶段 pipeline 已存在（server/research/pipeline.mjs），但研究结果未持久化到独立 research 数据库。",
+      "acceptance": [
+        "研究队列持久化 + 自动恢复",
+        "数据质量检查 + 实验去重 + 参数版本冻结 + 结果归档",
+        "用真实历史数据（非合成数据）作准入证据"
+      ],
+      "verification": "NOT_RUN"
+    },
+    "M4_champion_challenger": {
+      "title": "Champion-Challenger 策略完整生命周期",
+      "priority": "P1",
+      "status": "NOT_STARTED",
+      "owner": "安智体",
+      "evidence": "G24/G25 已有研究流水线 + 硬门禁，但缺少完整生命周期（回测→参数稳定性→Walk-forward→OOS→成本压力→独立历史准入→隔离模拟验证）。",
+      "acceptance": [
+        "历史准入与长期模拟准入分离",
+        "验证清单校验证据内容/签发权限/代码哈希/数据版本/指标/有效期",
+        "AI 研究角色不得自行签发准入结论",
+        "未验证策略不得覆盖运行策略"
+      ],
+      "verification": "NOT_RUN"
+    },
+    "M5_real_ai_team": {
+      "title": "真实 AI 团队（七角色）",
+      "priority": "P1",
+      "status": "NOT_STARTED",
+      "owner": "安智体",
+      "evidence": "七角色已定义（agent-roles.mjs），当前全部 DETERMINISTIC 降级（无 callable provider，egress 禁用，0 API key）。",
+      "acceptance": [
+        "Provider Center 真实可用模型核验",
+        "REAL/MOCK/DETERMINISTIC/BLOCKED 四态标记",
+        "真实调用证据/任务上下文/结构化结果/交叉审核/费用失败记录",
+        "AI 输出始终非权威建议，不直接构造可执行交易指令"
+      ],
+      "verification": "NOT_RUN"
+    },
+    "M6_frontend": {
+      "title": "前端最终产品（六大功能入口）",
+      "priority": "P2",
+      "status": "NOT_STARTED",
+      "owner": "梁承宇",
+      "evidence": "三入口前端已交付（Command Center/Trading Desk/Terminal Replica），需扩展为六大入口并接入实际数据。",
+      "acceptance": [
+        "六大入口：AI指挥中心/专业交易台/3D市场宇宙/策略实验室/模拟账户/AI团队Provider Center",
+        "所有新增界面接入实际数据",
+        "视觉复刻与真实统计指标分别说明"
+      ],
+      "verification": "NOT_RUN"
+    },
+    "M7_long_running": {
+      "title": "长期运行基础（统一 Supervisor）",
+      "priority": "P1",
+      "status": "NOT_STARTED",
+      "owner": "梁承宇",
+      "evidence": "已有 service-manager.mjs + watchdog 自愈（G22 已修真正重启），但缺统一 Supervisor 与冷启动恢复测试。",
+      "acceptance": [
+        "独立运行/自动恢复/任务持久化/心跳监控/日志轮转/受控重启",
+        "不依赖 WorkBuddy 窗口",
+        "真实冷启动恢复测试",
+        "监控所有服务版本与健康状态"
+      ],
+      "verification": "NOT_RUN"
+    },
+    "M8_30day_validation": {
+      "title": "30 天真实模拟验证",
+      "priority": "P1",
+      "status": "IN_PROGRESS",
+      "owner": "程不宕",
+      "evidence": "G29 已覆盖 1/30 天（真实时间），持续保存运行证据。HOLD 运行计入系统运行验证但不计入策略盈利证据。",
+      "acceptance": [
+        "保存 G29 运行证据不删除不伪造",
+        "区分系统运行验证与策略 Paper Trading 验证两条线",
+        "每日自动生成运营报告",
+        "风险熔断/账本错误/服务故障即时记录通知"
+      ],
+      "verification": "PARTIAL",
+      "note": "依赖真实时间流逝，不阻塞其他独立任务"
+    },
+    "M9_release_security": {
+      "title": "正式版本、安全及发布",
+      "priority": "P1",
+      "status": "NOT_STARTED",
+      "owner": "梁承宇",
+      "evidence": "待 M0-M2 完成后全量测试覆盖实际运行引擎。",
+      "acceptance": [
+        "Windows/Linux 干净环境构建",
+        "数据库迁移/备份恢复/账本重放测试",
+        "真实 Autopilot/组合风险并发/证据门禁反例测试",
+        "依赖安全审计（Critical/High 逐项判断可达性）",
+        "独立源码提交锚点 + 发布证据清单"
+      ],
+      "verification": "NOT_RUN"
+    },
+    "M10_commercialization": {
+      "title": "商业化准备",
+      "priority": "P2",
+      "status": "NOT_STARTED",
+      "owner": "高屋建",
+      "evidence": "docs/commercial/ 已有 COMMERCIAL_READINESS.md 与 TECH_ASSET_INVENTORY.md 初稿。",
+      "acceptance": [
+        "不依赖真实资金盈利的产品收入路径",
+        "先验证真实客户需求",
+        "不承诺收益、不代客交易、不收取客户资金"
+      ],
+      "verification": "NOT_RUN"
+    },
+    "M11_final_report": {
+      "title": "最终评价及准入（M11-M12）",
+      "priority": "P2",
+      "status": "NOT_STARTED",
+      "owner": "高屋建",
+      "evidence": "依赖 M0-M10 完成。",
+      "acceptance": [
+        "系统可靠性/数据质量/统计优势/OOS/成交真实性/成本/回撤/AI成本/长期运行/商业可行性/剩余风险 独立报告",
+        "允许 NO-GO",
+        "真实资金/实盘API/生产发布需单独人工授权"
+      ],
+      "verification": "NOT_RUN"
+    }
+  },
+  "inherited_goals": {
+    "G0_G21": "PASS（终端复刻+纸面闭环+工程地基）",
+    "G22": "PASS（策略准入证据化+watchdog真重启+tick锁+进程重启恢复+manifest完整性+冻结文件）",
+    "G23": "PASS（长期运行基础：对账/心跳原子写/版本核验）",
+    "G24": "PASS（8阶段研究流水线，真实数据5策略诚实未过评级）",
+    "G25": "PASS（策略验证硬门禁：Walk-forward/OOS/流动性/回撤/过拟合）",
+    "G26": "PASS（真实AI多智能体，确定性降级零付费）",
+    "G27": "PASS（组合与风险管理8项fail-closed）",
+    "G28": "PASS（24h无人值守真实25.05h零重启）",
+    "G29": "NOT_RUN（30天长期模拟1/30天）",
+    "G30": "BLOCKED（运营准入，因G29未满）"
+  }
+}

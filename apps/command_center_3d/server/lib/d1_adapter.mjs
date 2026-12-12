@@ -16,13 +16,28 @@ import { DatabaseSync } from "node:sqlite";
 import { readFileSync, existsSync, mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 
+// M0/M1 修复（AD-4）：迁移源收编到仓库内，不再硬编码外部 worktree 绝对路径。
+// 迁移源顺序：先 engine/migrations（0001-0005 冻结），后 ai/migrations（0006-0007 非冻结）。
+// 保留 JCC_NR_TRUSTED 作为显式覆盖点（向后兼容），但默认指向仓库内。
+const __here = import.meta.dirname;
+const ENGINE_MIGRATIONS = resolve(__here, "..", "engine", "migrations");
+const AI_MIGRATIONS = resolve(__here, "..", "ai", "migrations");
+const NR_TRUSTED_ROOT = process.env.JCC_NR_TRUSTED
+  ? resolve(process.env.JCC_NR_TRUSTED)
+  : null;
+
+function migrationPath(subdir, file) {
+  // 显式覆盖：JCC_NR_TRUSTED 指向外部目录时，迁移取该目录下 migrations/
+  if (NR_TRUSTED_ROOT) return resolve(NR_TRUSTED_ROOT, "migrations", file);
+  return resolve(subdir, file);
+}
+
+// 注意：当前仅应用 0001-0003（与 EXPECTED_SCHEMA_VERSION=3 一致）。
+// 0004-0007 留待 M1 统一规划（应用后需同步提升 schema 版本号，否则 autopilot fail-closed）。
 const MIGRATIONS = [
-  resolve(process.env.JCC_NR_TRUSTED || "D:/数据分析/.workbuddy/v43-worktrees/nr-trusted",
-    "migrations/0001_paper_ledger.sql"),
-  resolve(process.env.JCC_NR_TRUSTED || "D:/数据分析/.workbuddy/v43-worktrees/nr-trusted",
-    "migrations/0002_server_paper_engine.sql"),
-  resolve(process.env.JCC_NR_TRUSTED || "D:/数据分析/.workbuddy/v43-worktrees/nr-trusted",
-    "migrations/0003_fixed_point.sql"),
+  migrationPath(ENGINE_MIGRATIONS, "0001_paper_ledger.sql"),
+  migrationPath(ENGINE_MIGRATIONS, "0002_server_paper_engine.sql"),
+  migrationPath(ENGINE_MIGRATIONS, "0003_fixed_point.sql"),
 ];
 
 function bindable(v) {

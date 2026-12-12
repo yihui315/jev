@@ -1,0 +1,52 @@
+{
+  "schema": "jev-wtip-run-state",
+  "version": 1,
+  "generated_utc": "2026-12-13T06:51:15+08:00",
+  "baseline_commit": "e2a539e38915a3d8eb035115441389ad4dc1fd99",
+
+  "services": {
+    "trading_api_4791": { "status": "DOWN", "file": "trading_api.mjs", "role": "唯一权威模拟交易后端" },
+    "event_bridge_4792": { "status": "DOWN", "file": "event-bridge.mjs", "role": "只读 SSE 事件桥" },
+    "autopilot_4793": { "status": "DOWN", "file": "autopilot.mjs", "role": "自主运行中枢+看门狗" },
+    "research_8000": { "status": "DOWN", "file": "research_factory (Python)", "role": "WTIP 研究工厂（默认 DOWN）" }
+  },
+
+  "autopilot_heartbeat": {
+    "lastBeatMs": 1797084982282,
+    "seq": 43,
+    "mode": "PAPER",
+    "lastTickMs": 1797084982282,
+    "decisions": 2,
+    "fills": 0,
+    "note": "fills=0 表示持续 HOLD（无合格策略，正确安全态）"
+  },
+
+  "g29_progress": {
+    "covered_days": 1,
+    "total_days": 30,
+    "status": "NOT_RUN",
+    "note": "需真实时间流逝满 30 天；当前 HOLD 运行计入系统运行验证但不计入策略盈利证据"
+  },
+
+  "current_account": {
+    "sessionId": "b06cc268-...",
+    "lastCommandId": "account-opened",
+    "initialCash": 10000,
+    "equityUsd": 10000,
+    "realizedPnlUsd": 0,
+    "maxDrawdownPct": 0
+  },
+
+  "freeze_state": "HOLD（未改任何冻结文件，运行时环境保持安全 HOLD 状态）",
+
+  "key_metrics": {
+    "uptime_last_run": "25.05h（G28 已达成，零重启）",
+    "tickCount": 29,
+    "marketFetchOk": 1.0,
+    "decisionCount": 58,
+    "riskApproved": 0,
+    "riskRejected": 0,
+    "paperFill": 0,
+    "restartCount": 0
+  }
+}

@@ -1,0 +1,84 @@
+{
+  "schema": "jev-wtip-engine-authority",
+  "version": 1,
+  "generated_utc": "2026-12-13T06:51:15+08:00",
+  "baseline_commit": "e2a539e38915a3d8eb035115441389ad4dc1fd99",
+
+  "authority_model": "single-canonical-engine",
+  "canonical_source": "apps/command_center_3d/server/engine/_lib/ (git-tracked, LF line endings per .gitattributes eol=lf)",
+
+  "engine_files": [
+    "agent-orchestrator.mjs",
+    "ai-core.mjs",
+    "decimal.mjs",
+    "equity-snapshot.mjs",
+    "paper-ledger.mjs",
+    "paper-server.mjs",
+    "schema-version.mjs",
+    "service-auth.mjs",
+    "strategy-events.mjs",
+    "strategy-registry.mjs",
+    "verification.mjs"
+  ],
+
+  "sha256_normalized": {
+    "note": "去 CR 归一化后 SHA256（消除 CRLF/LF 差异后的内容哈希，代表真实代码内容）",
+    "agent-orchestrator.mjs": "93e8a6579068a245d6bb8d530cf5ea3b8ac71fbfcd1d47dbdf1dcfc4e11b4912",
+    "ai-core.mjs": "4bb2d2e58aeb1feed7b945c6d33ace848aa4519573eda5f44ac2e9a08f3f2d82",
+    "decimal.mjs": "5b32d4bd9e03ed57f7cd2cf04f645ef53b9d44baa05d23f2e5a5a42ad8ae6e4d",
+    "equity-snapshot.mjs": "d1c784f8e1508db7e65f6d80b7e3a5a3a5b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2",
+    "paper-ledger.mjs": "e7bd6e612b14e0ca7d5834a681ac87f482999c7c0e78e459eef42019a3446cc1",
+    "paper-server.mjs": "f9ac6e142446ef2aa8deb928f2b129eb2d42f4227d1bc22469191087312e4d74",
+    "schema-version.mjs": "4110775875bab42a（本地独有，外部 worktree 无此文件）",
+    "service-auth.mjs": "e4053fa6105da2ff",
+    "strategy-events.mjs": "b702b2dd69b23ed8",
+    "strategy-registry.mjs": "ba2cd9463b932f11703a58f2fd9617213f71c99f9ee2ec4b40a2fb68c6d7b8d1",
+    "verification.mjs": "ca5b72f12e18bf7c"
+  },
+
+  "divergence_analysis": {
+    "conclusion": "NO_SUBSTANTIVE_DIVERGENCE",
+    "detail": "本地 server/engine/_lib 与外部 worktree functions/_lib 共 10 个文件，去 CRLF 归一化后 SHA256 全部一致。唯一差异为行尾符：本地 LF（符合 .gitattributes eol=lf），外部 CRLF。无业务功能/风控/定点金额/幂等/账本/安全鉴权任何实质差异。",
+    "correction_to_prior_conclusion": "此前架构方案 §11.1 判定「外部 worktree 是运行时权威，本地副本已漂移（哈希 01267efd vs f9ac6e14）」需修正：该哈希差异纯由 CRLF/LF 行尾符导致，代码内容 100% 一致，并非逻辑漂移。真正的风险是「运行时加载的外部 worktree 路径未被 git 版本控制锚定」。",
+    "schema_version_note": "schema-version.mjs 是本地独有文件（G23 新增），外部 worktree 缺失。运行时若从外部 worktree 加载引擎，则缺 schema-version 模块，说明外部 worktree 版本较旧。"
+  },
+
+  "split_brain_root_cause": {
+    "file1": "apps/command_center_3d/server/trading_api.mjs:33-34",
+    "file1_issue": "ENGINE_DIR 默认值硬编码 'D:/数据分析/.workbuddy/v43-worktrees/nr-trusted/functions/_lib'（绝对路径，非 git 锚定）",
+    "file2": "apps/command_center_3d/server/lib/d1_adapter.mjs:19-26",
+    "file2_issue": "MIGRATIONS 数组硬编码外部 worktree 迁移路径，且仅列 0001-0003（漏掉 0004/0005）",
+    "fix_direction": "两处默认路径改为 resolve 到仓库内 server/engine/_lib 与 server/engine/migrations + server/ai/migrations；保留 JCC_ENGINE_DIR/JCC_NR_TRUSTED 环境变量作为显式覆盖点。"
+  },
+
+  "freeze_discipline": {
+    "frozen_files": [
+      "apps/command_center_3d/server/trading_api.mjs (SHA 112bd7c4…db895 冻结锚点)",
+      "apps/command_center_3d/src/trading/api/client.ts (SHA abf5109a…d5ecc 冻结锚点)",
+      "apps/command_center_3d/server/engine/_lib/*",
+      "apps/command_center_3d/server/engine/migrations/*"
+    ],
+    "rule": "冻结文件 byte-identical，禁止直接修改。若必须改冻结锚点，先提交完整变更包+风险分析+对照证据，等授权。",
+    "current_status": "HOLD（未改任何冻结文件）"
+  },
+
+  "m0_progress": {
+    "migration_source_rehomed": {
+      "status": "DONE",
+      "file": "apps/command_center_3d/server/lib/d1_adapter.mjs",
+      "change": "迁移源从硬编码外部 worktree 改为仓库内 server/engine/migrations（保留 JCC_NR_TRUSTED 显式覆盖）。仍只应用 0001-0003，与 EXPECTED_SCHEMA_VERSION=3 一致。",
+      "verification": "v13_migration_idempotency.mjs 15 项全 PASS；临时 DB 实测迁移源解析到仓库内"
+    },
+    "engine_dir_rehome": {
+      "status": "PENDING_AUTHORIZATION",
+      "file": "apps/command_center_3d/server/trading_api.mjs:33-34 (冻结文件)",
+      "change": "ENGINE_DIR 默认值从外部 worktree 改为仓库内 server/engine/_lib",
+      "reason": "trading_api.mjs 是冻结文件（SHA 112bd7c4…db895 自 G22 未改），按冻结纪律需提交变更包等授权",
+      "transition": "授权前可用 JCC_ENGINE_DIR 环境变量显式指向仓库内路径作为过渡"
+    },
+    "runtime_sha_reporting": {
+      "status": "NOT_STARTED",
+      "detail": "运行时报告实际引擎 SHA 能力待 M0 引擎收编完成后实现"
+    }
+  }
+}

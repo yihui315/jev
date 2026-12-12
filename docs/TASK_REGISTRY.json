@@ -1,0 +1,190 @@
+{
+  "schema": "jev-wtip-task-registry",
+  "version": 1,
+  "generated_utc": "2026-12-13T06:51:15+08:00",
+  "baseline_commit": "e2a539e38915a3d8eb035115441389ad4dc1fd99",
+  "status_enum": ["PASS", "PARTIAL", "BLOCKED", "FAIL", "NOT_RUN", "IN_PROGRESS", "NOT_STARTED"],
+
+  "tasks": [
+    {
+      "id": "M0-1",
+      "milestone": "M0",
+      "title": "核实引擎双路径分裂",
+      "owner": "高屋建",
+      "priority": "P0",
+      "dependencies": [],
+      "status": "PASS",
+      "evidence": "10 个引擎文件去 CRLF 归一化 SHA256 全部一致，无实质逻辑差异；分裂根因 = 硬编码外部 worktree 路径。详见 ENGINE_AUTHORITY.json"
+    },
+    {
+      "id": "M0-2",
+      "milestone": "M0",
+      "title": "统一引擎默认加载路径到仓库内",
+      "owner": "高屋建",
+      "priority": "P0",
+      "dependencies": ["M0-1"],
+      "status": "NOT_STARTED",
+      "evidence": "待提交变更包（改 trading_api.mjs 与 d1_adapter.mjs 默认路径，保留 env 覆盖），涉及冻结文件需授权"
+    },
+    {
+      "id": "M0-3",
+      "milestone": "M0",
+      "title": "运行时报告实际引擎 SHA",
+      "owner": "高屋建",
+      "priority": "P0",
+      "dependencies": ["M0-2"],
+      "status": "NOT_STARTED",
+      "evidence": ""
+    },
+    {
+      "id": "M1-1",
+      "milestone": "M1",
+      "title": "建立 0001-0007 唯一迁移清单",
+      "owner": "储海量",
+      "priority": "P0",
+      "dependencies": ["M0-1"],
+      "status": "PASS",
+      "evidence": "SCHEMA_INVENTORY.json 已完整登记 7 个迁移的状态/表/位置"
+    },
+    {
+      "id": "M1-2",
+      "milestone": "M1",
+      "title": "迁移 runner 改为依序应用本地 engine/ai migrations",
+      "owner": "储海量",
+      "priority": "P0",
+      "dependencies": ["M0-2"],
+      "status": "NOT_STARTED",
+      "evidence": ""
+    },
+    {
+      "id": "M1-3",
+      "milestone": "M1",
+      "title": "建立 SQLite 一致性备份机制",
+      "owner": "储海量",
+      "priority": "P1",
+      "dependencies": [],
+      "status": "NOT_STARTED",
+      "evidence": ""
+    },
+    {
+      "id": "M1-4",
+      "milestone": "M1",
+      "title": "research 数据库独立",
+      "owner": "储海量",
+      "priority": "P1",
+      "dependencies": ["M1-2"],
+      "status": "NOT_STARTED",
+      "evidence": ""
+    },
+    {
+      "id": "M2-1",
+      "milestone": "M2",
+      "title": "组合风控接入 Autopilot 执行链路",
+      "owner": "程不宕",
+      "priority": "P0",
+      "dependencies": ["M1-2"],
+      "status": "NOT_STARTED",
+      "evidence": "最优先代码缺口，不依赖真实时间"
+    },
+    {
+      "id": "M2-2",
+      "milestone": "M2",
+      "title": "真实测试每种风险拒绝阻止订单进入撮合",
+      "owner": "程不宕",
+      "priority": "P0",
+      "dependencies": ["M2-1"],
+      "status": "NOT_STARTED",
+      "evidence": ""
+    },
+    {
+      "id": "M3-1",
+      "milestone": "M3",
+      "title": "研究工厂持久化 + research 数据仓库",
+      "owner": "储海量",
+      "priority": "P1",
+      "dependencies": ["M1-4"],
+      "status": "NOT_STARTED",
+      "evidence": ""
+    },
+    {
+      "id": "M4-1",
+      "milestone": "M4",
+      "title": "Champion-Challenger 策略完整生命周期",
+      "owner": "安智体",
+      "priority": "P1",
+      "dependencies": ["M3-1"],
+      "status": "NOT_STARTED",
+      "evidence": ""
+    },
+    {
+      "id": "M5-1",
+      "milestone": "M5",
+      "title": "核验 Provider Center 真实可用模型并四态标记",
+      "owner": "安智体",
+      "priority": "P1",
+      "dependencies": [],
+      "status": "NOT_STARTED",
+      "evidence": "当前全部 DETERMINISTIC 降级"
+    },
+    {
+      "id": "M6-1",
+      "milestone": "M6",
+      "title": "前端六大功能入口 + 接入实际数据",
+      "owner": "梁承宇",
+      "priority": "P2",
+      "dependencies": ["M2-2"],
+      "status": "NOT_STARTED",
+      "evidence": ""
+    },
+    {
+      "id": "M7-1",
+      "milestone": "M7",
+      "title": "统一 Supervisor + 冷启动恢复测试",
+      "owner": "梁承宇",
+      "priority": "P1",
+      "dependencies": ["M2-1"],
+      "status": "NOT_STARTED",
+      "evidence": ""
+    },
+    {
+      "id": "M8-1",
+      "milestone": "M8",
+      "title": "持续保存 G29 运行证据 + 每日运营报告",
+      "owner": "程不宕",
+      "priority": "P1",
+      "dependencies": [],
+      "status": "IN_PROGRESS",
+      "evidence": "1/30 天，真实时间等待"
+    },
+    {
+      "id": "M9-1",
+      "milestone": "M9",
+      "title": "全量测试覆盖实际运行引擎 + 依赖安全审计",
+      "owner": "梁承宇",
+      "priority": "P1",
+      "dependencies": ["M2-2", "M1-3"],
+      "status": "NOT_STARTED",
+      "evidence": ""
+    },
+    {
+      "id": "M10-1",
+      "milestone": "M10",
+      "title": "商业化产品收入路径验证",
+      "owner": "高屋建",
+      "priority": "P2",
+      "dependencies": [],
+      "status": "NOT_STARTED",
+      "evidence": ""
+    },
+    {
+      "id": "M11-1",
+      "milestone": "M11",
+      "title": "独立最终评价报告（允许 NO-GO）",
+      "owner": "高屋建",
+      "priority": "P2",
+      "dependencies": ["M8-1", "M9-1"],
+      "status": "NOT_STARTED",
+      "evidence": ""
+    }
+  ]
+}
