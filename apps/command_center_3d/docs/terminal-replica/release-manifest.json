@@ -1,16 +1,16 @@
 {
   "schema": "wtip-v1.0-rc1-release-manifest-v1",
-  "generated_utc": "2026-12-12T14:28:39.251Z",
+  "generated_utc": "2026-12-12T14:29:06.866Z",
   "project": "JEV // TRADING SYSTEM — Terminal Replica (WTIP V1.0-RC1)",
   "repo": "yihui315/jev",
   "branch": "feat/jev-terminal-video-replica",
-  "source_commit": "be0250fa9308073b810cda8ff9b1e090755f8788",
+  "source_commit": "3d677dcbac0fdf09f998932ce44e0f5b95f59e24",
   "baseline_commit": "87fa1b5d3a8d745a0271d4d39cc4ef83721a9091",
   "remote": "https://github.com/yihui315/jev.git",
   "push_verified": {
     "method": "git ls-remote",
     "remote_sha": "2ff79535a3fa3c60695b4d841da70539b6f21213",
-    "local_sha": "be0250fa9308073b810cda8ff9b1e090755f8788",
+    "local_sha": "3d677dcbac0fdf09f998932ce44e0f5b95f59e24",
     "consistent": false,
     "note": "G22 阶段：evidence 从磁盘真实重建，source_commit 同步到当前 HEAD"
   },
