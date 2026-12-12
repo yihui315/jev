@@ -21,6 +21,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { riskCheck, RISK_ALLOWED_SYMBOLS, RISK_CODES } from "./ai/risk-gate.mjs";
+import { validateStrategyManifest } from "./strategy-gate.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -45,16 +46,21 @@ const ORDER_QUANTITY = 0.001;     // 每笔固定数量（BTC/ETH 的小数单�
 const MIN_NOTIONAL_USD = 5;       // 风控下限（与 risk-gate 默认一致）
 
 // ---------------------------------------------------------------------------
-// 策略硬门禁（G21-P3）：没有经过历史回测 + 样本外验证 + PAPER Gate 的策略，
-// 默认只能 HOLD。当前均值回归策略【未经历史回测 / 未经样本外验证】，
-// 因此 STRATEGY_VALIDATED 默认 false → decide() 全部产出 HOLD，绝不自动下单。
-// 只有在提供真实的回测 + 样本外 + PAPER Gate 证据后，才能显式置 true。
+// 策略硬门禁（G21-P3 → G22-1 升级）：从「布尔环境变量放行」升级为「证据清单校验」。
+//
+// G22-1 硬约束：策略准入【绝不】仅凭环境变量 JEV_STRATEGY_VALIDATED=1 放行。
+// 一个策略只有在 server/runtime/strategy-validation.json 登记了真实回测 + 样本外 +
+// PAPER Gate 证据，且证据文件存在、内容 SHA256 与登记值一致、策略/数据版本齐全时，
+// 才判定为「已验证」。否则一律 HOLD（fail-closed），绝不自动下单。
+//
+// 当前均值回归策略【未经历史回测 / 未经样本外验证】，清单不存在 → HOLD-only。
 // 本实现【绝不】把均值回归描述为"已验证盈利策略"。
 // ---------------------------------------------------------------------------
-const STRATEGY_VALIDATED = (process.env.JEV_STRATEGY_VALIDATED === "1"); // 默认 false → HOLD-only
+const _gate = validateStrategyManifest();
+const STRATEGY_VALIDATED = _gate.validated;
 const STRATEGY_VALIDATION_NOTE = STRATEGY_VALIDATED
-  ? "strategy validated via backtest + out-of-sample + PAPER gate"
-  : "strategy NOT validated (no backtest / out-of-sample / PAPER gate) → HOLD-only per G21-P3 hard gate";
+  ? `strategy validated (evidence manifest: ${_gate.manifest.strategyId}@${_gate.manifest.strategyVersion}, data ${_gate.manifest.dataVersion})`
+  : `strategy NOT validated (${_gate.problems[0] || "no evidence manifest"}) → HOLD-only per G22-1 evidence gate`;
 
 // ---------------------------------------------------------------------------
 // 基础工具
@@ -361,9 +367,23 @@ async function tick() {
 }
 
 // ---------------------------------------------------------------------------
-// HTTP 服务（健康检查 + 指标 + 手动 tick）
+// 并发锁（G22-3）：内部自动 tick 与 HTTP /tick 共用【同一把】锁。
+// 之前 tickInFlight 只在 HTTP handler 内检查，runLoop 直接调 tick() 绕过锁，
+// 导致内部 tick 与手动 /tick 可能并发执行（双重下单/双重记账风险）。
+// 现在统一走 withTickLock()：锁被占用时返回 { conflict: true }（HTTP → 409，
+// 内部循环 → 跳过本次 tick 等下一轮）。
 // ---------------------------------------------------------------------------
 let tickInFlight = false;
+
+async function withTickLock(fn) {
+  if (tickInFlight) return { conflict: true };
+  tickInFlight = true;
+  try {
+    return { conflict: false, result: await fn() };
+  } finally {
+    tickInFlight = false;
+  }
+}
 
 const server = http.createServer(async (req, res) => {
   const u = new URL(req.url, "http://127.0.0.1");
@@ -382,11 +402,9 @@ const server = http.createServer(async (req, res) => {
     return;
   }
   if (u.pathname === "/tick" && req.method === "POST") {
-    if (tickInFlight) { send(409, { ok: false, error: "tick in flight" }); return; }
-    tickInFlight = true;
-    try { const out = await tick(); send(200, { ok: true, ...out }); }
-    catch (e) { send(500, { ok: false, error: e.message }); }
-    finally { tickInFlight = false; }
+    const locked = await withTickLock(tick);
+    if (locked.conflict) { send(409, { ok: false, error: "tick in flight" }); return; }
+    send(200, { ok: true, ...locked.result });
     return;
   }
   send(404, { ok: false, error: "not found" });
@@ -411,11 +429,19 @@ function main() {
     log("info", `autopilot listening on 127.0.0.1:${PORT} (PAPER)`, { tickIntervalMs: TICK_INTERVAL_MS });
   });
 
-  // 首个 tick 立即执行，之后按 TICK_INTERVAL_MS 循环
+  // 首个 tick 立即执行，之后按 TICK_INTERVAL_MS 循环。
+  // G22-3：内部 tick 也走 withTickLock，与 HTTP /tick 共用同一把锁。
+  // AUTOPILOT_DISABLE_AUTO_TICK=1 时完全禁用内部自动 tick（仅保留手动 /tick），
+  // 供确定性测试 / 研究模式完全控制 tick 时序，不改变锁的共享语义。
+  const DISABLE_AUTO_TICK = process.env.AUTOPILOT_DISABLE_AUTO_TICK === "1";
   const runLoop = async () => {
     while (true) {
       try {
-        await tick();
+        const locked = await withTickLock(tick);
+        if (locked.conflict) {
+          // 已有 tick 在飞行（例如手动 /tick），跳过本轮，等下一间隔
+          appendRecord("tick", { skipped: true, reason: "tick-in-flight (shared lock)" });
+        }
       } catch (e) {
         log("error", "tick crashed (will retry next interval)", { error: e.message });
         appendRecord("error", { error: e.message, phase: "tick-loop" });
@@ -423,7 +449,8 @@ function main() {
       await new Promise((r) => setTimeout(r, TICK_INTERVAL_MS));
     }
   };
-  runLoop();
+  if (!DISABLE_AUTO_TICK) runLoop();
+  else log("info", "auto tick disabled (AUTOPILOT_DISABLE_AUTO_TICK=1); manual /tick only", {});
 
   // 优雅退出
   const shutdown = () => { writeHeartbeat({ stoppedAt: nowIso() }); server.close(() => process.exit(0)); };
@@ -435,7 +462,7 @@ function main() {
 // 导出（供 E2E 单测真实函数，避免测试脚本自造决策冒充）
 // 仅当被 import 时导出；直接 `node server/autopilot.mjs` 执行时走 main()。
 // ---------------------------------------------------------------------------
-export { decide, computeZScore, tick, STRATEGY_VALIDATED, STRATEGY_VALIDATION_NOTE, RISK_ALLOWED_SYMBOLS };
+export { decide, computeZScore, tick, withTickLock, STRATEGY_VALIDATED, STRATEGY_VALIDATION_NOTE, RISK_ALLOWED_SYMBOLS };
 
 // 仅直接执行（非 import）时启动常驻循环。
 // 判断标准：process.argv[1] 是脚本路径且以 autopilot.mjs 结尾。

@@ -62,7 +62,7 @@ function startAutopilot() {
   return new Promise((resolve, reject) => {
     const child = spawn("node", ["server/autopilot.mjs"], {
       cwd: process.cwd(),
-      env: { ...process.env, JEV_AUTOPILOT_MODE: "PAPER", AUTOPILOT_PORT: String(AUTOPILOT_PORT), AUTOPILOT_TICK_MS: "3600000" }, // 1 小时，测试期间手动 tick
+      env: { ...process.env, JEV_AUTOPILOT_MODE: "PAPER", AUTOPILOT_PORT: String(AUTOPILOT_PORT), AUTOPILOT_DISABLE_AUTO_TICK: "1" }, // 禁用内部自动 tick，测试期间手动 /tick
       stdio: ["ignore", "pipe", "pipe"],
     });
     let stderr = "";

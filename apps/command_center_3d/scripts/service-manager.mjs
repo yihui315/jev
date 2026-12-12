@@ -144,6 +144,85 @@ export async function status() {
   return rows;
 }
 
+/* —— PID 记录（供 G22-2 真正重启：HTTP 200 但心跳失效的僵尸进程需 kill 后重启） —— */
+const PID_DIR = path.join(process.cwd(), "server", "runtime", "pids");
+function pidFile(id) { return path.join(PID_DIR, `${id}.pid`); }
+function ensurePidDir() { fs.mkdirSync(PID_DIR, { recursive: true }); }
+function readPid(id) {
+  try {
+    const p = pidFile(id);
+    if (!fs.existsSync(p)) return null;
+    const v = Number(fs.readFileSync(p, "utf8").trim());
+    return Number.isInteger(v) && v > 0 ? v : null;
+  } catch { return null; }
+}
+function writePid(id, pid) { ensurePidDir(); fs.writeFileSync(pidFile(id), String(pid)); }
+function clearPid(id) { try { fs.rmSync(pidFile(id), { force: true }); } catch {} }
+
+// 通过端口查找占用进程 PID（Windows：netstat -ano；Unix：lsof）。找不到返回 null。
+function findPidByPort(port) {
+  return new Promise((resolve) => {
+    const cmd = process.platform === "win32"
+      ? spawn("netstat", ["-ano", "-p", "TCP"], { stdio: ["ignore", "pipe", "ignore"] })
+      : spawn("sh", ["-c", `lsof -t -iTCP:${port} -sTCP:LISTEN`], { stdio: ["ignore", "pipe", "ignore"] });
+    let out = "";
+    cmd.stdout.on("data", (c) => (out += c));
+    cmd.on("error", () => resolve(null));
+    cmd.on("close", () => {
+      const lines = out.split(/\r?\n/);
+      for (const line of lines) {
+        if (!line.includes(`:${port}`)) continue;
+        if (process.platform === "win32") {
+          const m = line.match(/(\d+)\s*$/);
+          if (m) return resolve(Number(m[1]));
+        } else {
+          const m = line.trim().match(/^(\d+)/);
+          if (m) return resolve(Number(m[1]));
+        }
+      }
+      resolve(null);
+    });
+  });
+}
+
+// 强制 kill 指定 PID（Windows：taskkill /F；Unix：SIGKILL）
+function killPid(pid) {
+  return new Promise((resolve) => {
+    if (process.platform === "win32") {
+      const c = spawn("taskkill", ["/PID", String(pid), "/F"], { stdio: "ignore" });
+      c.on("error", () => resolve(false));
+      c.on("close", (code) => resolve(code === 0));
+    } else {
+      try { process.kill(pid, "SIGKILL"); resolve(true); } catch { resolve(false); }
+    }
+  });
+}
+
+/* —— stop：停止服务（kill 进程 + 清 PID 记录） —— */
+export async function stopService(id) {
+  const s = SERVICES.find((x) => x.id === id);
+  if (!s) return { ok: false, error: `UNKNOWN_SERVICE: ${id}` };
+  let pid = readPid(id);
+  if (!pid) pid = await findPidByPort(s.port);
+  if (!pid) return { ok: true, stopped: false, note: `${s.name} 无运行实例（无 PID 记录且端口无占用）` };
+  const killed = await killPid(pid);
+  clearPid(id);
+  return { ok: killed, stopped: killed, pid, note: killed ? `${s.name} 已停止（PID ${pid}）` : `${s.name} 停止失败（PID ${pid}）` };
+}
+
+/* —— restart：真正重启（G22-2）—— 先 kill 现有实例，再启动新实例。
+ * 与 startService 的关键区别：startService 在端口 200 时直接 skip（避免重复实例）；
+ * 但「HTTP 200 而心跳失效」的僵尸进程需要真正 kill 掉再拉起，restartService 就是干这个的。 —— */
+export async function restartService(id) {
+  const s = SERVICES.find((x) => x.id === id);
+  if (!s) return { ok: false, error: `UNKNOWN_SERVICE: ${id}` };
+  const stop = await stopService(id);
+  // 等待端口释放
+  await new Promise((r) => setTimeout(r, 800));
+  const start = await startService(id);
+  return { ok: start.ok, stopped: stop, started: start, note: `${s.name} 重启：${stop.note} → ${start.note || start.error}` };
+}
+
 /* —— start：启动服务（已健康则跳过，避免重复实例） —— */
 export async function startService(id) {
   const s = SERVICES.find((x) => x.id === id);
@@ -158,7 +237,8 @@ export async function startService(id) {
     detached: true,   // 独立进程组，父进程退出后子进程继续存活（Windows 常驻服务）
     env: { ...process.env, ...(s.env || {}) },
   });
-  child.on("error", () => {});
+  writePid(id, child.pid);
+  child.on("error", () => { clearPid(id); });
   child.unref();      // 让父进程可正常退出，不等待子进程
   return { ok: true, started: true, pid: child.pid, note: `${s.name} 启动中（PID ${child.pid}）` };
 }
@@ -206,10 +286,12 @@ export async function watchdog(ids, { intervalMs = 10000, maxRestarts = 5 } = {}
     for (const s of targets) {
       let ok = await probe(s.port, s.health);
       // autopilot 专项：即使端口 200，心跳过期也算不健康
+      let heartbeatStale = false;
       if (ok && s.id === "autopilot") {
         const hb = await probeAutopilotHeartbeat();
         if (!hb.ok) {
           ok = false;
+          heartbeatStale = true;
           console.log(`  [watchdog] ${s.id} 心跳过期（${hb.reason}），标记不健康`);
           wlog(s.id, `heartbeat stale: ${hb.reason}`);
         }
@@ -222,12 +304,13 @@ export async function watchdog(ids, { intervalMs = 10000, maxRestarts = 5 } = {}
           wlog(s.id, alarm);
           continue;
         }
-        console.log(`  [watchdog] ${s.id} 失联，尝试重启（第 ${count + 1}/${maxRestarts} 次）...`);
-        wlog(s.id, `down, restart attempt ${count + 1}/${maxRestarts}`);
-        const r = await startService(s.id);
+        console.log(`  [watchdog] ${s.id} ${heartbeatStale ? "心跳失效" : "失联"}，尝试${heartbeatStale ? "真正重启" : "重启"}（第 ${count + 1}/${maxRestarts} 次）...`);
+        wlog(s.id, `${heartbeatStale ? "heartbeat-stale" : "down"}, restart attempt ${count + 1}/${maxRestarts}`);
+        // G22-2：心跳失效时端口仍 200，startService 会 skip；必须用 restartService 真正 kill + 重启
+        const r = heartbeatStale ? await restartService(s.id) : await startService(s.id);
         restartCount.set(s.id, count + 1);
-        if (r.error) {
-          const alarm = `[ALARM] ${s.id} 重启失败: ${r.error}`;
+        if (!r.ok && !r.started) {
+          const alarm = `[ALARM] ${s.id} 重启失败: ${r.error || r.note}`;
           console.error("  [watchdog] " + alarm);
           wlog(s.id, alarm);
         } else {
@@ -269,13 +352,23 @@ async function main() {
       const r = await startService(id);
       console.log(`  start ${id}: ${r.error || r.note}`);
     }
+  } else if (action === "stop") {
+    const ids = target ? [target] : SERVICES.filter((s) => s.cwd).map((s) => s.id);
+    for (const id of ids) {
+      const r = await stopService(id);
+      console.log(`  stop ${id}: ${r.error || r.note}`);
+    }
+  } else if (action === "restart") {
+    if (!target) { console.log("restart 需指定服务 ID"); process.exitCode = 1; return; }
+    const r = await restartService(target);
+    console.log(`  restart ${target}: ${r.error || r.note}`);
   } else if (action === "watchdog") {
     // 崩溃自愈：watchdog [serviceId1,serviceId2]（缺省监控全部可启动服务）
     const ids = target ? target.split(",") : null;
     await watchdog(ids);
     console.log("\nwatchdog 运行中（Ctrl+C 停止）...");
   } else {
-    console.log("用法: node scripts/service-manager.mjs <status|start [serviceId]|watchdog [serviceIds]>");
+    console.log("用法: node scripts/service-manager.mjs <status|start [serviceId]|stop [serviceId]|restart <serviceId>|watchdog [serviceIds]>");
     console.log("服务 ID:", SERVICES.map((s) => s.id).join(", "));
   }
 }
