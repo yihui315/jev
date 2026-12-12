@@ -1,16 +1,16 @@
 {
   "schema": "wtip-v1.0-rc1-release-manifest-v1",
-  "generated_utc": "2026-12-12T14:29:06.866Z",
+  "generated_utc": "2026-12-12T14:32:39.397Z",
   "project": "JEV // TRADING SYSTEM — Terminal Replica (WTIP V1.0-RC1)",
   "repo": "yihui315/jev",
   "branch": "feat/jev-terminal-video-replica",
-  "source_commit": "3d677dcbac0fdf09f998932ce44e0f5b95f59e24",
+  "source_commit": "9e5571395063546a2acd467ef8208ea68f4facb0",
   "baseline_commit": "87fa1b5d3a8d745a0271d4d39cc4ef83721a9091",
   "remote": "https://github.com/yihui315/jev.git",
   "push_verified": {
     "method": "git ls-remote",
-    "remote_sha": "2ff79535a3fa3c60695b4d841da70539b6f21213",
-    "local_sha": "3d677dcbac0fdf09f998932ce44e0f5b95f59e24",
+    "remote_sha": "27a74451726c9f061c5675ee5365fcc971a31348",
+    "local_sha": "9e5571395063546a2acd467ef8208ea68f4facb0",
     "consistent": false,
     "note": "G22 阶段：evidence 从磁盘真实重建，source_commit 同步到当前 HEAD"
   },
@@ -43,6 +43,7 @@
     "G24_RESEARCH.md": "b860884f64c2548d67024fd9afd35c7b70caf3e4684eb7288e402f1ed1aa770b",
     "G25_GATE.md": "f21f133f1c7a92108a5207c2dcaa623435a7f961b2b54027929037248e3d6550",
     "G26_MULTI_AGENT.md": "5fd86c0334a1f32ce8621c6337f12a01124c456b869b69ab6aec267952e222dd",
+    "G27_PORTFOLIO_RISK.md": "66e6a5e7d61c204139f0e1b22549c3a621a39f50e1a5bc1cecbc5e73989ff57c",
     "G7_VISUAL.md": "1a1a999961f2e4ab50a351591ed2ea8265e176e47dbfed6a5daec9a1a48a5207",
     "G8_TORUS.md": "90aabbfbf59c2324b626e6434b8927bedc5882b8a1a8b680c6dc349ecdbce821",
     "G9_DATA_INTEGRATION.md": "7a2cc04410a96223f96dafee621e19f9c28899dc51754a6f1a98441b4964f170",
@@ -68,6 +69,6 @@
     "screenshots/page@2858c8172365b6da11687fc913f5759a.webm": "988cd46f7a50d280d7e229e725c15da71f8ec5574b614cbf297f64ff3c482822",
     "screenshots/page@400d3b70bf3cbf95ca8bb907eee23650.webm": "6b1bb56bc1d2493f03c93e6b8c05358e29c19a4122bff495bc9f4499f55fe5e6",
     "screenshots/page@731e578eb0ca5b5449f42034a2d4234f.webm": "efd9dc17f130f37874beed0f3aa257bc9c0d0d267721617020b78bf2fc950df3",
-    "SHA256SUMS": "381b40ca1219c851b3e4445e07a559d0637ad3dd190107ff75e9b46294eee1ed"
+    "SHA256SUMS": "3a9cb30c8ce35178eab0ceefb9c2a76899387cba2c3041ed869808c2457ea08e"
   }
 }
