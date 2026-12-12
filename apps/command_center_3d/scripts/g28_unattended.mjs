@@ -218,4 +218,7 @@ async function runWatch() {
 // 导出纯函数供单测（不伪造运行）
 export { readHeartbeat, readLedgerRecords, analyzeRecords, computeUptime, collect };
 
-WATCH ? runWatch() : runOnce();
+// 仅作为主脚本直接运行时才执行（被 import 时跳过，避免副作用）
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  WATCH ? runWatch() : runOnce();
+}
