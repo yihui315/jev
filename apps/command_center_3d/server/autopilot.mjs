@@ -22,6 +22,7 @@ import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { riskCheck, RISK_ALLOWED_SYMBOLS, RISK_CODES } from "./ai/risk-gate.mjs";
 import { validateStrategyManifest } from "./strategy-gate.mjs";
+import { verifySchemaVersion } from "./engine/_lib/schema-version.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -44,6 +45,11 @@ const EXIT_ZSCORE = 0.2;          // 平仓 z 阈值
 const MAX_POSITION_SYMBOLS = 2;   // 最多同时持仓标的数
 const ORDER_QUANTITY = 0.001;     // 每笔固定数量（BTC/ETH 的小数单位，notional 需 ≥ $5）
 const MIN_NOTIONAL_USD = 5;       // 风控下限（与 risk-gate 默认一致）
+
+// 服务版本（G23：服务版本核验）
+const SERVICE_VERSION = "jev-autopilot/1.0.0";
+// 期望的账本 schema 版本（paper 引擎迁移版本，供启动时核验）
+const EXPECTED_SCHEMA_VERSION = 3;
 
 // ---------------------------------------------------------------------------
 // 策略硬门禁（G21-P3 → G22-1 升级）：从「布尔环境变量放行」升级为「证据清单校验」。
@@ -80,11 +86,20 @@ function log(level, msg, extra = {}) {
 
 function writeHeartbeat(meta = {}) {
   ensureDir(RUNTIME_DIR);
-  const prev = fs.existsSync(HEARTBEAT_PATH)
-    ? JSON.parse(fs.readFileSync(HEARTBEAT_PATH, "utf8")) : null;
+  let prev = null;
+  try {
+    prev = fs.existsSync(HEARTBEAT_PATH)
+      ? JSON.parse(fs.readFileSync(HEARTBEAT_PATH, "utf8")) : null;
+  } catch {
+    prev = null; // 心跳文件损坏 → 从 seq 1 重新开始，不阻塞主流程
+  }
   const seq = prev && typeof prev.seq === "number" ? prev.seq + 1 : 1;
   const hb = { lastBeatMs: Date.now(), seq, mode: MODE, ...meta };
-  fs.writeFileSync(HEARTBEAT_PATH, JSON.stringify(hb, null, 2));
+  // G23：原子写入——先写临时文件再 rename，避免崩溃时留下半截心跳文件，
+  // 让 watchdog 读到的是「完整的上一次心跳」或「完整的新心跳」，绝不读到半截。
+  const tmp = HEARTBEAT_PATH + ".tmp";
+  fs.writeFileSync(tmp, JSON.stringify(hb, null, 2));
+  fs.renameSync(tmp, HEARTBEAT_PATH);
   return hb;
 }
 
@@ -393,7 +408,7 @@ const server = http.createServer(async (req, res) => {
   };
 
   if (u.pathname === "/health") {
-    send(200, { ok: true, mode: MODE, channel: "PAPER", websocket: "BLOCKED", uptimeMs: process.uptime() * 1000, strategyValidated: STRATEGY_VALIDATED });
+    send(200, { ok: true, mode: MODE, channel: "PAPER", websocket: "BLOCKED", uptimeMs: process.uptime() * 1000, strategyValidated: STRATEGY_VALIDATED, serviceVersion: SERVICE_VERSION, schemaVersion: EXPECTED_SCHEMA_VERSION });
     return;
   }
   if (u.pathname === "/metrics") {
@@ -423,7 +438,23 @@ function main() {
 
   ensureDir(RUNTIME_DIR);
   ensureDir(LEDGER_DIR);
-  writeHeartbeat({ startedAt: nowIso() });
+
+  // G23：服务版本核验——启动时核验账本 schema 版本，不匹配则 FAIL-CLOSED。
+  // 防止「代码版本与账本 schema 版本脱节」导致的静默数据损坏。
+  try {
+    const v = verifySchemaVersion();
+    if (!v.ok) {
+      log("error", "schema version mismatch — refusing to start", v);
+      console.error(`FAIL-CLOSED: schema version mismatch: ${v.reason}`);
+      process.exit(1);
+    }
+    log("info", "schema version verified", { serviceVersion: SERVICE_VERSION, ...v });
+  } catch (e) {
+    // 版本核验模块异常时【不阻塞】启动（向后兼容），但记录警告
+    log("warn", "schema version check unavailable (continuing)", { error: e.message });
+  }
+
+  writeHeartbeat({ startedAt: nowIso(), serviceVersion: SERVICE_VERSION });
 
   server.listen(PORT, "127.0.0.1", () => {
     log("info", `autopilot listening on 127.0.0.1:${PORT} (PAPER)`, { tickIntervalMs: TICK_INTERVAL_MS });
