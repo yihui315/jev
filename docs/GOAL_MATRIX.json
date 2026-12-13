@@ -60,15 +60,15 @@
     "M3_research_factory": {
       "title": "自主研究工厂（持久化研究队列+数据仓库）",
       "priority": "P1",
-      "status": "NOT_STARTED",
+      "status": "PASS",
       "owner": "储海量",
-      "evidence": "8 阶段 pipeline 已存在（server/research/pipeline.mjs），但研究结果未持久化到独立 research 数据库。",
+      "evidence": "research-db(11表)+task-queue+research-worker 落库修复+worker-resilience 14 PASS+真实 BTCUSDT 1h 300bars 5策略 completed(全 NOT_PASSED 属正常)+去重 enqueued=0 deduplicated=5+CI#49103601383 success",
       "acceptance": [
         "研究队列持久化 + 自动恢复",
         "数据质量检查 + 实验去重 + 参数版本冻结 + 结果归档",
         "用真实历史数据（非合成数据）作准入证据"
       ],
-      "verification": "NOT_RUN"
+      "verification": "PASS"
     },
     "M4_champion_challenger": {
       "title": "Champion-Challenger 策略完整生命周期",

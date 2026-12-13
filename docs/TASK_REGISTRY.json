@@ -126,8 +126,8 @@
       "dependencies": [
         "M1-4"
       ],
-      "status": "NOT_STARTED",
-      "evidence": ""
+      "status": "PASS",
+      "evidence": "seedStrategies+recordExperiment 落库修复+worker-resilience 14 PASS+真实 BTCUSDT 1h 300bars 5策略 completed+CI#49103601383 success"
     },
     {
       "id": "M4-1",
