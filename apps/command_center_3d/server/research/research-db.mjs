@@ -11,10 +11,14 @@
 //   - 定点 1e8 与主账本一致；时间戳 ISO-8601 UTC TEXT。
 
 import { DatabaseSync } from "node:sqlite";
+import { createHash } from "node:crypto";
 import { mkdirSync, existsSync } from "node:fs";
 import path from "node:path";
+import { STRATEGIES } from "./strategies/index.mjs";
 
 const RESEARCH_DB_NAME = "research.sqlite";
+
+const nowIso = () => new Date().toISOString();
 
 /**
  * 解析研究数据库路径（默认 server/runtime/research.sqlite，可被 JCC_RESEARCH_DB 覆盖）。
@@ -37,6 +41,7 @@ export function openResearchDb(runtimeDir) {
   db.exec("PRAGMA journal_mode = WAL;");
   db.exec("PRAGMA foreign_keys = ON;");
   migrateResearch(db);
+  seedStrategies(db);
   return db;
 }
 
@@ -240,10 +245,38 @@ export function migrateResearch(db) {
 }
 
 /**
+ * 把 STRATEGIES（G24 首批 5 类策略）seed 进 strategy_versions（幂等 upsert）。
+ * 这是 research_experiments / research_strategy_results 外键约束的前提：
+ * 策略必须先作为「候选」登记，实验才能引用它。source_sha256 用 signal 函数
+ * 源码的稳定哈希（函数 toString + 参数），保证同代码可复现、改代码可追踪。
+ */
+export function seedStrategies(db) {
+  const t = nowIso();
+  const upsert = db.prepare(`
+    INSERT INTO strategy_versions
+      (strategy_id, version, name, family, source, source_sha256, params_json, lifecycle, frozen, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, 'candidate', 0, ?, ?)
+    ON CONFLICT(strategy_id) DO UPDATE SET
+      name = excluded.name,
+      source_sha256 = excluded.source_sha256,
+      params_json = excluded.params_json,
+      updated_at = excluded.updated_at
+  `);
+  let seeded = 0;
+  for (const s of STRATEGIES) {
+    const src = (s.signal?.toString?.() || s.name) + "|" + JSON.stringify(s.params || {});
+    const sha = createHash("sha256").update(src).digest("hex");
+    upsert.run(s.id, "v1", s.name, s.family || "signal", "strategies/index.mjs", sha, JSON.stringify(s.params || {}), t, t);
+    seeded++;
+  }
+  return seeded;
+}
+
+/**
  * 关闭研究数据库。
  */
 export function closeResearchDb(db) {
   try { db.close(); } catch {}
 }
 
-export const __test = { researchDbPath, migrateResearch, openResearchDb, closeResearchDb };
+export const __test = { researchDbPath, migrateResearch, seedStrategies, openResearchDb, closeResearchDb };
