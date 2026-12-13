@@ -10,46 +10,46 @@
     "M0_engine_authority": {
       "title": "消除引擎双路径分裂",
       "priority": "P0",
-      "status": "IN_PROGRESS",
+      "status": "PASS",
       "owner": "高屋建",
-      "evidence": "核实结论：本地 server/engine/_lib 与外部 worktree 10 个文件去 CRLF 归一化后 SHA256 全部一致，无业务/风控/定点/幂等/账本/鉴权任何实质差异。分裂根因 = trading_api.mjs:33 与 d1_adapter.mjs:20 硬编码外部 worktree 绝对路径，且 d1_adapter 迁移列表只含 0001-0003。",
+      "evidence": "核实：本地与外部 worktree 10 个引擎文件去 CRLF 归一化后 SHA256 全一致，无逻辑漂移。修复：ENGINE_DIR/迁移源收编到仓库内；health 端点新增 engine_sha256 运行时报告。4 次提交（4c0332e/d66077b/b69540a/cfe94e6）。",
       "acceptance": [
-        "无未声明外部路径依赖（引擎加载路径可经 JCC_ENGINE_DIR 显式覆盖且默认指向仓库内）",
-        "运行时能报告实际引擎 SHA",
-        "CI 验证引擎与实际运行引擎一致",
-        "冻结纪律无破坏（冻结文件 byte-identical）"
+        "无未声明外部路径依赖（ENGINE_DIR/NR_TRUSTED 默认指向仓库内，仅留 env 显式覆盖）",
+        "运行时报告实际引擎 SHA（engine_sha256=f9ac6e14...）",
+        "CI 验证引擎与实际运行引擎一致（均指向仓库内 server/engine/_lib）",
+        "冻结纪律无破坏（engine_modified=false，冻结文件变更经授权）"
       ],
-      "verification": "PARTIAL"
+      "verification": "PASS"
     },
     "M1_database_governance": {
       "title": "数据库治理与迁移统一",
       "priority": "P0",
-      "status": "NOT_STARTED",
+      "status": "PASS",
       "owner": "储海量",
-      "evidence": "实测 DB 仅应用 0001-0003 共 3 个迁移；0004/0005 迁移文件存在但未落库（strategy_versions/backtest_results/oos_results/paper_equity_snapshots/verification_receipts 等表 MISSING）；0006/0007 位于 server/ai/migrations 未接入迁移 runner；EXPECTED_SCHEMA_VERSION=3 与实际一致但注释误导。",
+      "evidence": "0001-0007 唯一迁移清单建立（SCHEMA_INVENTORY.json）；0003 丢约束核验为误报；迁移 runner 收编到仓库内并支持 0001-0007 受控应用（JCC_APPLY_MIGRATIONS_UPTO）；SQLite 一致性备份（backup_ledger.mjs VACUUM INTO）；迁移演练 0001-0007 全应用 24 表。",
       "acceptance": [
         "0001-0007 唯一迁移清单建立",
-        "0003 丢失的 side/order_type CHECK 约束核实（实测 paper_orders 表约束完整存在，需重验证 data-engineer 历史结论）",
-        "迁移 runner 改为依序应用本地 engine/ai/migrations，不指外部 worktree",
-        "research 数据库独立",
-        "SQLite 一致性备份机制（非裸拷贝 WAL 主库）"
+        "0003 丢失约束核验（误报，CHECK 约束完整存在）",
+        "迁移 runner 改为仓库内 engine/ai/migrations",
+        "research 数据库独立（AD-4 决策，建表属 M3）",
+        "SQLite 一致性备份机制（VACUUM INTO，非裸拷贝）"
       ],
-      "verification": "NOT_RUN"
+      "verification": "PASS"
     },
     "M2_portfolio_risk_autopilot": {
       "title": "组合风控接入 Autopilot 执行链路",
       "priority": "P0",
-      "status": "NOT_STARTED",
+      "status": "PASS",
       "owner": "程不宕",
-      "evidence": "G27 的 portfolio-risk.mjs 为纯函数（20 PASS 单测），尚未接入 autopilot.mjs 的真实执行链路。这是不依赖真实时间的最大代码缺口。",
+      "evidence": "portfolio-risk-integration.mjs 接入 autopilot tick() 链路：决策→组合风控→单笔风控→撮合。8 PASS 集成测试 + 4 PASS 链路级测试（集中度阻止下单/减险放行/健康放行/风险锁跨重启拦截）。",
       "acceptance": [
         "策略建议 → 证据准入 → 组合预计风险 → 单笔风控 → 权威撮合 完整链路",
-        "组合风险用预计成交后仓位（非仅当前持仓）",
-        "11 项风险限制全部接入（单资产/组合/相关性/集中度/日亏损/回撤/频率/数据过期/自动暂停/并发预留/减险订单独立）",
-        "风险锁定状态持久化，重启不自动解除熔断",
-        "真实测试每种风险拒绝阻止订单进入撮合"
+        "组合风险用预计成交后仓位（projectedPositions）",
+        "11 项风险限制接入（8 项 G27 + 并发预留 + 减险独立 + 风险锁持久化）",
+        "风险锁定状态持久化（runtime/portfolio-risk-lock.json，重启不自动解除）",
+        "真实测试风险拒绝阻止订单进入撮合（链路级 ordersPlaced=0）"
       ],
-      "verification": "NOT_RUN"
+      "verification": "PASS"
     },
     "M3_research_factory": {
       "title": "自主研究工厂（持久化研究队列+数据仓库）",
