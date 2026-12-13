@@ -48,8 +48,7 @@ const nowMs = () => Date.now();
 // ---------------------------------------------------------------------------
 // 磁盘空间监控（M7 第 6 项补足：日志轮转已有，缺磁盘空间监控）
 // ---------------------------------------------------------------------------
-function checkDiskSpace() {
-  const dirs = [RUNTIME_DIR, LOG_DIR, SUPERVISOR_DIR];
+function checkDiskSpace(dirs = [RUNTIME_DIR, LOG_DIR, SUPERVISOR_DIR]) {
   const results = [];
   for (const dir of dirs) {
     try {

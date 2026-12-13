@@ -30,17 +30,19 @@ process.env.JCC_RUNTIME_DIR = path.join(tmp, "runtime");
 process.env.JCC_LOG_DIR = path.join(tmp, "logs");
 mkdirSync(path.join(tmp, "runtime"), { recursive: true });
 
-console.log("\n[1] 磁盘空间监控（checkDiskSpace）");
+console.log("\n[1] 磁盘空间监控（checkDiskSpace，注入临时目录）");
 {
-  const disk = ctl.checkDiskSpace();
-  // runtime 目录真实存在 → 应挂载成功
-  const runtimeEntry = disk.results.find((r) => r.dir.includes("runtime"));
-  check("runtime 目录真实挂载（mounted=true）", runtimeEntry && runtimeEntry.mounted === true, JSON.stringify(disk.results));
+  // 注入临时目录（一个存在、一个不存在），避免依赖真实路径状态
+  const existDir = path.join(tmp, "runtime"); // 已 mkdirSync 创建
+  const missingDir = path.join(tmp, "definitely-missing-dir");
+  const disk = ctl.checkDiskSpace([existDir, missingDir]);
+  const runtimeEntry = disk.results.find((r) => r.dir === existDir);
+  check("存在目录真实挂载（mounted=true）", runtimeEntry && runtimeEntry.mounted === true, JSON.stringify(disk.results));
   check("存在 freeBytes 字段", runtimeEntry && typeof runtimeEntry.freeBytes === "number");
   check("存在 low 布尔字段", runtimeEntry && typeof runtimeEntry.low === "boolean");
   check("存在 warnBytes 阈值", typeof disk.warnBytes === "number" && disk.warnBytes > 0);
-  // 缺失目录应标记 DIR_MISSING（logs/supervisor 尚未创建）
-  const missingEntry = disk.results.find((r) => r.dir.includes("logs"));
+  // 缺失目录应标记 DIR_MISSING（不伪造）
+  const missingEntry = disk.results.find((r) => r.dir === missingDir);
   check("缺失目录标记 DIR_MISSING（不伪造）", missingEntry && missingEntry.mounted === false && missingEntry.error === "DIR_MISSING", JSON.stringify(missingEntry));
 }
 
