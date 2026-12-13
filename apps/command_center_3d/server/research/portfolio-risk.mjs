@@ -199,6 +199,10 @@ export function checkConcentration(positions, marks, equityUsd, limits) {
 export function checkDailyLoss(dailyRealizedNetPnlUsd, equityUsd, limits) {
   const cfg = { ...DEFAULT_PORTFOLIO_LIMITS, ...limits };
   const eq = Math.max(safeNum(equityUsd), 1e-9);
+  // 数据缺失（null/undefined/NaN）→ fail-closed：不得用 0 冒充「无亏损」
+  if (dailyRealizedNetPnlUsd == null || !Number.isFinite(Number(dailyRealizedNetPnlUsd))) {
+    return { pass: false, code: PORTFOLIO_RISK_CODES.DAILY_LOSS, lossFraction: null, limitFraction: cfg.maxDailyLossFraction, dailyRealizedNetPnlUsd: null, detail: "当日已实现净盈亏数据缺失，无法判定日亏损（fail-closed）" };
+  }
   const pnl = safeNum(dailyRealizedNetPnlUsd);
   const lossFraction = pnl < 0 ? Math.abs(pnl) / eq : 0;
   const pass = lossFraction <= cfg.maxDailyLossFraction;
@@ -270,8 +274,14 @@ export function checkDataStaleness(priceAgesMs, equitySnapshotAgeMs, limits) {
     const age = safeNum(ages[symbol]);
     if (age > cfg.maxPriceAgeMs) violations.push({ kind: "price", symbol, ageMs: age, limitMs: cfg.maxPriceAgeMs });
   }
-  const eqAge = safeNum(equitySnapshotAgeMs);
-  if (eqAge > cfg.maxEquitySnapshotAgeMs) violations.push({ kind: "equity", ageMs: eqAge, limitMs: cfg.maxEquitySnapshotAgeMs });
+  const eqAgeRaw = equitySnapshotAgeMs;
+  // 权益快照年龄缺失（null/undefined）→ fail-closed：不得用 0 冒充「刚快照」
+  if (eqAgeRaw == null || !Number.isFinite(Number(eqAgeRaw))) {
+    violations.push({ kind: "equity", ageMs: null, limitMs: cfg.maxEquitySnapshotAgeMs, missing: true });
+  } else {
+    const eqAge = safeNum(eqAgeRaw);
+    if (eqAge > cfg.maxEquitySnapshotAgeMs) violations.push({ kind: "equity", ageMs: eqAge, limitMs: cfg.maxEquitySnapshotAgeMs });
+  }
   const pass = violations.length === 0;
   return {
     pass,

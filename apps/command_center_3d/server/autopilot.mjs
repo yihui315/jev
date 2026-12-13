@@ -193,6 +193,9 @@ async function fetchAccount() {
       : (account.cash != null ? Number(account.cash) : null)),
     realizedPnl: summary.realizedPnl != null ? Number(summary.realizedPnl)
       : (account.realizedPnl != null ? Number(account.realizedPnl) : 0),
+    dailyPnl: summary.dailyPnl != null ? Number(summary.dailyPnl)
+      : (account.dailyPnl != null ? Number(account.dailyPnl)
+      : (summary.dailyRealizedNetPnl != null ? Number(summary.dailyRealizedNetPnl) : null)),
     equityPeak: summary.equityPeak != null ? Number(summary.equityPeak)
       : (account.equityPeak != null ? Number(account.equityPeak) : null),
     orders: account.orders || [],
@@ -343,8 +346,15 @@ async function tick() {
       return m;
     })(),
     equityUsd: account.equity ?? account.cash,
-    equityPeakUsd: account.equityPeak ?? account.equity ?? account.cash,
-    dailyRealizedNetPnlUsd: account.realizedPnl ?? 0,
+    // 数据缺失诚实传递：equityPeak 拿不到就传 null（checkMaxDrawdown 会 fail-closed），
+    // 绝不把当前权益冒充成历史峰值（否则回撤检查永远虚通过）。
+    equityPeakUsd: account.equityPeak ?? null,
+    // 当日已实现净盈亏：从账户 summary 的 dailyPnl 取；缺失传 null（checkDailyLoss fail-closed），
+    // 绝不把累计 realizedPnl 冒充成当日盈亏，也不用 0 冒充「无亏损」。
+    dailyRealizedNetPnlUsd: (() => {
+      const v = account.dailyPnl;
+      return v == null ? null : Number(v);
+    })(),
     tradeCounts: { today: (account.trades || []).length, window: (account.trades || []).length },
     priceAgesMs: (() => {
       const a = {};
@@ -354,7 +364,9 @@ async function tick() {
       }
       return a;
     })(),
-    equitySnapshotAgeMs: 0,
+    // 权益快照年龄：当前无独立权益快照表（0005 未落库），传 null 让数据过期检查 fail-closed，
+    // 绝不传 0 冒充「刚快照」。
+    equitySnapshotAgeMs: null,
     activeStrategies: STRATEGY_VALIDATED
       ? [{ strategyId: STRATEGY_ID, symbols: RISK_ALLOWED_SYMBOLS.slice() }] : [],
     runtimeDir: RUNTIME_DIR,
