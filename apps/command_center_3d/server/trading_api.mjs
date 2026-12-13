@@ -58,6 +58,15 @@ const engine = await import(engineUrl);
 const ledger = await import(ledgerUrl);
 const { D1Adapter } = await import(pathToFileURL(join(ROOT, "lib/d1_adapter.mjs")).href);
 
+// M0 验收：运行时报告实际引擎 SHA（启动时计算，供 health 端点返回）。
+// 注意：归一化去 CR，避免 CRLF/LF 行尾符差异污染哈希（与 CI 锚定一致）。
+const engineSha256 = (() => {
+  try {
+    const raw = readFileSync(join(ENGINE_DIR, "paper-server.mjs"), "utf8");
+    return createHash("sha256").update(raw.replace(/\r\n/g, "\n")).digest("hex");
+  } catch (_) { return null; }
+})();
+
 // ---- authoritative DB (SAME schema, SAME engine, no second ledger) ---------
 const dbPath = join(RUNTIME, "trading_desk.sqlite");
 const adapter = new D1Adapter(dbPath);
@@ -438,6 +447,7 @@ async function handle(req, res) {
       return envelope({ data: {
         service: "JEV Trading Desk API", version: "1.0", origin: ORIGIN,
         engine_imported_from: engineUrl, engine_modified: false,
+        engine_sha256: engineSha256,
         market_host: VERIFIED_HOST, market_channel: "REST_POLLING",
         engine_symbols: ENGINE_SYMBOLS, collector_only_symbols: COLLECTOR_ONLY_SYMBOLS,
         db: dbPath, real_money: false, real_exchange_orders: false,
