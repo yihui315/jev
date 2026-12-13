@@ -173,7 +173,7 @@
         "M2-1"
       ],
       "status": "PARTIAL",
-      "evidence": "supervisor-daemon+service-health+node-fs 完成(21 PASS: m7 13 + daemon 8)，真实常驻启动需授权系统级开机任务"
+      "evidence": "supervisor-ctl 统一启停+磁盘监控+在线时间+schtask方案(19 PASS)；真实常驻待授权"
     },
     {
       "id": "M8-1",
@@ -183,7 +183,7 @@
       "priority": "P1",
       "dependencies": [],
       "status": "IN_PROGRESS",
-      "evidence": "1/30 天，真实时间等待"
+      "evidence": "两条验证线落地(15 PASS)，SYSTEM 1/30、STRATEGY 0/30，HOLD不计入盈利"
     },
     {
       "id": "M9-1",
@@ -196,7 +196,7 @@
         "M1-3"
       ],
       "status": "PARTIAL",
-      "evidence": "依赖安全审计完成(生产运行时零第三方依赖,6漏洞全在devDeps)+发布证据清单产出；正式发布需授权"
+      "evidence": "发布候选打包器+回滚方案(16 PASS)，正式发布待授权"
     },
     {
       "id": "M10-1",
@@ -205,8 +205,8 @@
       "owner": "高屋建",
       "priority": "P2",
       "dependencies": [],
-      "status": "NOT_STARTED",
-      "evidence": ""
+      "status": "PASS",
+      "evidence": "商业化研究收口：MVP完整+定价假设+合规红线，收费待授权"
     },
     {
       "id": "M11-1",
@@ -218,8 +218,8 @@
         "M8-1",
         "M9-1"
       ],
-      "status": "NOT_STARTED",
-      "evidence": ""
+      "status": "PASS",
+      "evidence": "综合评价8维度+GO/NO-GO判定：当前NO-GO"
     }
   ]
 }

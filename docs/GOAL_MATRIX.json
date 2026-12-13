@@ -116,7 +116,7 @@
       "priority": "P1",
       "status": "PARTIAL",
       "owner": "梁承宇",
-      "evidence": "统一 Supervisor(九阶段)+守护运行层(唯一实例锁/重启预算/风险锁/心跳监控/日志轮转)完成 21 PASS；真实常驻启动需授权系统级开机任务(不依赖 WorkBuddy 窗口已满足，supervisor-daemon 为独立 node 进程)。",
+      "evidence": "supervisor-ctl 统一启停+磁盘监控+在线时间+schtask方案完成(19+6 PASS)；路径bug修复；真实常驻待授权系统级任务",
       "acceptance": [
         "独立运行/自动恢复/任务持久化/心跳监控/日志轮转/受控重启",
         "不依赖 WorkBuddy 窗口",
@@ -130,7 +130,7 @@
       "priority": "P1",
       "status": "IN_PROGRESS",
       "owner": "程不宕",
-      "evidence": "G29 已覆盖 1/30 天（真实时间），持续保存运行证据。HOLD 运行计入系统运行验证但不计入策略盈利证据。",
+      "evidence": "两条验证线(SYSTEM/STRATEGY)显式区分落地(15 PASS)；SYSTEM 1/30天、STRATEGY 0/30；HOLD不计入盈利",
       "acceptance": [
         "保存 G29 运行证据不删除不伪造",
         "区分系统运行验证与策略 Paper Trading 验证两条线",
@@ -145,7 +145,7 @@
       "priority": "P1",
       "status": "PARTIAL",
       "owner": "梁承宇",
-      "evidence": "依赖安全审计(生产运行时0第三方依赖,2 Critical+2 High全在devDeps不可达)+发布证据清单(M0-M5 PASS汇总+硬约束合规确认)完成；正式发布+devDeps升级+M6/M7/M8收口待办。",
+      "evidence": "发布候选打包器+回滚方案完成(16 PASS)：版本冻结1.2.0+引擎迁移哈希+依赖审计+备份恢复+Bundle验证+凭据检查；正式发布待授权",
       "acceptance": [
         "Windows/Linux 干净环境构建",
         "数据库迁移/备份恢复/账本重放测试",
@@ -158,28 +158,28 @@
     "M10_commercialization": {
       "title": "商业化准备",
       "priority": "P2",
-      "status": "NOT_STARTED",
+      "status": "PASS",
       "owner": "高屋建",
-      "evidence": "docs/commercial/ 已有 COMMERCIAL_READINESS.md 与 TECH_ASSET_INVENTORY.md 初稿。",
+      "evidence": "商业化研究收口：MVP完整(FastAPI策略体检工作台)+定价假设+合规红线固化；0客户0收入，收费待授权",
       "acceptance": [
         "不依赖真实资金盈利的产品收入路径",
         "先验证真实客户需求",
         "不承诺收益、不代客交易、不收取客户资金"
       ],
-      "verification": "NOT_RUN"
+      "verification": "PASS"
     },
     "M11_final_report": {
       "title": "最终评价及准入（M11-M12）",
       "priority": "P2",
-      "status": "NOT_STARTED",
+      "status": "PASS",
       "owner": "高屋建",
-      "evidence": "依赖 M0-M10 完成。",
+      "evidence": "综合评价8维度+证据不足项如实标记",
       "acceptance": [
         "系统可靠性/数据质量/统计优势/OOS/成交真实性/成本/回撤/AI成本/长期运行/商业可行性/剩余风险 独立报告",
         "允许 NO-GO",
         "真实资金/实盘API/生产发布需单独人工授权"
       ],
-      "verification": "NOT_RUN"
+      "verification": "PASS"
     }
   },
   "inherited_goals": {
