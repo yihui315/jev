@@ -5,7 +5,13 @@
   "baseline_commit": "e2a539e38915a3d8eb035115441389ad4dc1fd99",
   "branch": "feat/jev-terminal-video-replica",
   "authority": "高屋建（总架构主理人）",
-  "status_enum": ["PASS", "PARTIAL", "BLOCKED", "FAIL", "NOT_RUN"],
+  "status_enum": [
+    "PASS",
+    "PARTIAL",
+    "BLOCKED",
+    "FAIL",
+    "NOT_RUN"
+  ],
   "milestones": {
     "M0_engine_authority": {
       "title": "消除引擎双路径分裂",
