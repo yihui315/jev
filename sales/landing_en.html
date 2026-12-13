@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JEV QuantProof — Independent Strategy Verification</title>
+<style>
+:root{--ink:#12213a;--blue:#0b3d91;--bg:#f6f9fe;--line:#dbe4f0;--muted:#5b6b82;--warn:#991b1b;--ok:#146c43}
+*{box-sizing:border-box}body{margin:0;font-family:'Segoe UI',sans-serif;color:var(--ink);background:var(--bg);line-height:1.6}
+header{background:linear-gradient(135deg,#0b3d91,#1447a0);color:#fff;padding:56px 24px;text-align:center}
+header h1{margin:0 0 10px;font-size:36px}header p{margin:5px 0;opacity:.92}
+.btn{display:inline-block;margin-top:20px;background:#fff;color:var(--blue);padding:12px 26px;border-radius:8px;text-decoration:none;font-weight:700}
+.wrap{max-width:1060px;margin:0 auto;padding:30px 20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:20px;box-shadow:0 2px 8px rgba(11,61,145,.05)}
+.card h3{margin:0 0 10px;color:var(--blue);font-size:17px}
+.price{font-size:30px;font-weight:800;color:var(--blue)}
+.badge{display:inline-block;background:#e8f0fe;color:var(--blue);border-radius:20px;padding:3px 12px;font-size:12px;margin:2px}
+.warn{border-left:4px solid var(--warn);background:#fef2f2;padding:12px 16px;color:var(--warn);border-radius:6px}
+.ok{border-left:4px solid var(--ok);background:#ecfdf3;padding:12px 16px;color:var(--ok);border-radius:6px}
+ul{padding-left:18px}li{margin:5px 0}
+table{width:100%;border-collapse:collapse;background:#fff}th,td{border:1px solid var(--line);padding:9px 11px;text-align:left}th{background:#f2f6fc}
+section{margin:28px 0}h2{color:#0b3d91;border-bottom:2px solid var(--line);padding-bottom:6px}
+code{background:#eef2f8;padding:2px 6px;border-radius:4px;font-size:12px}
+.tiny{font-size:13px;color:var(--muted)}
+a{color:var(--blue)}footer{text-align:center;color:var(--muted);padding:36px;font-size:13px}
+</style></head><body>
+<header>
+<h1>JEV QuantProof</h1>
+<p>Independent verification for trading strategies — before you trust the backtest.</p>
+<p>SHA-locked engine · Out-of-sample · Cost stress · Reproducible PDF</p>
+<a class="btn" href="#pricing">See pricing / Start a verification</a>
+</header>
+<div class="wrap">
+
+<section class="card">
+<h3>What you get</h3>
+<p>We independently re-run your strategy on historical data with a deterministic engine whose SHA256 is locked and verified at runtime. You receive a PDF showing in-sample and out-of-sample performance, win rate / profit factor, fee &amp; slippage stress, max drawdown and Monte Carlo estimates — plus the engine and result hashes so a third party can reproduce every number.</p>
+<div class="ok"><b>We sell verification, not returns.</b> Future returns are always reported as UNKNOWN. No investment advice, no live trading, no access to your funds or exchange API withdrawal rights.</div>
+</section>
+
+<section id="pricing"><h2>Plans</h2><div class="grid">
+<div class="card"><h3>Starter — Strategy Checkup</h3><div class="price">$99</div><span class="badge">one-time</span>
+<ul><li>Data integrity check</li><li>Deterministic backtest (SHA-locked engine)</li><li>In-sample / out-of-sample metrics</li><li>Win rate, profit factor, max drawdown</li><li>PDF verification report</li></ul></div>
+<div class="card"><h3>Professional — Deep Verification</h3><div class="price">$299</div><span class="badge">one-time</span>
+<ul><li>Everything in Starter</li><li>Fee &amp; slippage stress (0/5/10/20/50 bps per side)</li><li>Monte Carlo drawdown estimates</li><li>Buy &amp; hold excess return</li><li>Parameter sensitivity / overfit audit (CSCV-PBO)</li><li>Engine + result SHA256 reproducibility</li></ul></div>
+<div class="card"><h3>Monitoring</h3><div class="price">$99<span style="font-size:15px">/mo</span></div><span class="badge">subscription</span>
+<ul><li>Periodic re-verification</li><li>Metric drift alerts</li><li>Monthly report</li><li>Human review + automated delivery</li></ul></div>
+</div><p class="tiny">Introductory pricing, subject to adjustment from customer feedback. Payment entry is in preparation; account binding requires owner authorization. We do not mark unpaid orders as revenue.</p></section>
+
+<section><h2>How it works</h2>
+<table><tr><th>Step</th><th>Detail</th></tr>
+<tr><td>Integrity</td><td>Structure, OHLC validity, de-duplication, time ordering — bad data is rejected, no conclusions drawn</td></tr>
+<tr><td>Backtest</td><td>Event-driven, next-bar-open fills, 0.15% per-side cost (0.10% fee + 0.05% slippage)</td></tr>
+<tr><td>OOS</td><td>Default 72/28 split, independent out-of-sample statistics</td></tr>
+<tr><td>Stress</td><td>Net-return degradation at +0/5/10/20/50 bps per side</td></tr>
+<tr><td>Risk</td><td>Max drawdown + Monte Carlo bootstrap</td></tr>
+<tr><td>Provenance</td><td>Engine &amp; result SHA256 written into every report</td></tr>
+</table></section>
+
+<section><h2>Honest sample</h2>
+<p>Our public sample uses a <b>losing</b> strategy on purpose: TrendFollow on BTCUSDT 4h, 2,400 real historical bars → net -9.28%, max drawdown 16.51%, Monte Carlo probability of loss 81.1%. That is the point: the verifier tells you the truth, including when the answer is "do not trade this".</p>
+<p class="tiny">Demo data: embedded copy of real BTCUSDT 4h historical market data (source: public exchange history, 2,400 bars) + Fear &amp; Greed index. Not synthetic. No future-return claims.</p></section>
+
+<section class="card"><h3>Start</h3>
+<p>1) Generate a sample report. 2) Create an order. 3) Upload your OHLCV CSV (<code>t,o,h,l,c,v</code>, ms timestamps) or use the embedded real history.</p>
+<p><a href="/docs-use">Usage</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/api/health">Health</a></p></section>
+
+</div>
+<footer>JEV QuantProof v0.1 · Introductory operation · Payment entry in preparation (account binding requires authorization)</footer>
+</body></html>

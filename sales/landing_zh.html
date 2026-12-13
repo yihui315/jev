@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JEV QuantProof — 独立策略验证</title>
+<style>
+:root{--ink:#12213a;--blue:#0b3d91;--bg:#f6f9fe;--line:#dbe4f0;--muted:#5b6b82;--warn:#991b1b;--ok:#146c43}
+*{box-sizing:border-box}body{margin:0;font-family:'Segoe UI','Microsoft YaHei',sans-serif;color:var(--ink);background:var(--bg);line-height:1.7}
+header{background:linear-gradient(135deg,#0b3d91,#1447a0);color:#fff;padding:56px 24px;text-align:center}
+header h1{margin:0 0 10px;font-size:36px}header p{margin:5px 0;opacity:.92}
+.btn{display:inline-block;margin-top:20px;background:#fff;color:var(--blue);padding:12px 26px;border-radius:8px;text-decoration:none;font-weight:700}
+.wrap{max-width:1060px;margin:0 auto;padding:30px 20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:20px;box-shadow:0 2px 8px rgba(11,61,145,.05)}
+.card h3{margin:0 0 10px;color:var(--blue);font-size:17px}
+.price{font-size:30px;font-weight:800;color:var(--blue)}
+.badge{display:inline-block;background:#e8f0fe;color:var(--blue);border-radius:20px;padding:3px 12px;font-size:12px;margin:2px}
+.warn{border-left:4px solid var(--warn);background:#fef2f2;padding:12px 16px;color:var(--warn);border-radius:6px}
+.ok{border-left:4px solid var(--ok);background:#ecfdf3;padding:12px 16px;color:var(--ok);border-radius:6px}
+ul{padding-left:18px}li{margin:5px 0}
+table{width:100%;border-collapse:collapse;background:#fff}th,td{border:1px solid var(--line);padding:9px 11px;text-align:left}th{background:#f2f6fc}
+section{margin:28px 0}h2{color:#0b3d91;border-bottom:2px solid var(--line);padding-bottom:6px}
+code{background:#eef2f8;padding:2px 6px;border-radius:4px;font-size:12px}
+.tiny{font-size:13px;color:var(--muted)}
+a{color:var(--blue)}footer{text-align:center;color:var(--muted);padding:36px;font-size:13px}
+</style></head><body>
+<header>
+<h1>JEV QuantProof</h1>
+<p>在相信回测之前,先独立验证你的策略。</p>
+<p>SHA 锁定引擎 · 样本外分析 · 成本压力 · 可复现 PDF</p>
+<a class="btn" href="#pricing">查看报价 / 开始验证</a>
+</header>
+<div class="wrap">
+
+<section class="card">
+<h3>你会得到什么</h3>
+<p>我们用运行时校验 SHA256 的确定性引擎,在历史数据上独立重跑你的策略。交付一份 PDF:样本内与样本外表现、胜率与盈亏比、手续费滑点压力、最大回撤与 Monte Carlo 估计——并附上引擎与结果哈希,第三方可复现每一个数字。</p>
+<div class="ok"><b>我们卖验证,不卖收益。</b>未来收益一律标注 UNKNOWN。不构成投资建议,不接真实交易,不接触你的资金或交易所提现权限。</div>
+</section>
+
+<section id="pricing"><h2>服务套餐</h2><div class="grid">
+<div class="card"><h3>Starter · AI 策略体检</h3><div class="price">$99</div><span class="badge">一次性</span>
+<ul><li>数据完整性检查</li><li>确定性回测(SHA 锁定引擎)</li><li>样本内 / 样本外指标</li><li>胜率、盈亏比、最大回撤</li><li>PDF 验证报告</li></ul></div>
+<div class="card"><h3>Professional · 深度验证</h3><div class="price">$299</div><span class="badge">一次性</span>
+<ul><li>Starter 全部内容</li><li>手续费滑点压力(每边 0/5/10/20/50 bps)</li><li>Monte Carlo 回撤估计</li><li>相对买入持有超额</li><li>参数敏感性 / 过拟合审计(CSCV-PBO)</li><li>引擎 + 结果双 SHA 可复现</li></ul></div>
+<div class="card"><h3>Monitoring · 自动监控</h3><div class="price">$99<span style="font-size:15px">/月</span></div><span class="badge">订阅</span>
+<ul><li>定期重跑验证</li><li>指标漂移告警</li><li>月度报告</li><li>人工复核 + 自动交付</li></ul></div>
+</div><p class="tiny">试运营报价,依据客户反馈调整。支付入口为准备态,账户绑定需主理人授权。未付款订单不计入收入。</p></section>
+
+<section><h2>工作方式</h2>
+<table><tr><th>步骤</th><th>说明</th></tr>
+<tr><td>完整性</td><td>结构、OHLC 合理性、去重、时间排序;坏数据直接拒绝,不出结论</td></tr>
+<tr><td>回测</td><td>事件驱动、次根开盘成交、单边成本 0.15%(手续费 0.1% + 滑点 0.05%)</td></tr>
+<tr><td>样本外</td><td>默认 72/28 切分,样本外独立统计</td></tr>
+<tr><td>压力</td><td>每边额外 0/5/10/20/50 bps 下的净收益退化</td></tr>
+<tr><td>风险</td><td>最大回撤 + Monte Carlo bootstrap</td></tr>
+<tr><td>溯源</td><td>引擎与结果 SHA256 写入每份报告</td></tr>
+</table></section>
+
+<section><h2>诚实样例</h2>
+<p>我们的公开样例刻意使用一个<b>亏损策略</b>:TrendFollow 在 BTCUSDT 4h、2400 根真实历史 K 线上 → 净收益 -9.28%、最大回撤 16.51%、Monte Carlo 亏损概率 81.1%。这正是重点:验证器告诉你真相,包括"这个策略别交易"。</p>
+<p class="tiny">演示数据来源:内置的真实 BTCUSDT 4h 历史行情副本(公开交易所历史数据,2400 根)+ 恐惧贪婪指数。非合成数据。不含未来收益承诺。</p></section>
+
+<section class="card"><h3>开始</h3>
+<p>1) 生成样例报告;2) 创建订单;3) 上传你的 OHLCV CSV(列 <code>t,o,h,l,c,v</code>,毫秒时间戳)或使用内置真实历史。</p>
+<p><a href="/docs-use">使用说明</a> · <a href="/privacy">隐私政策</a> · <a href="/terms">服务条款</a> · <a href="/api/health">健康检查</a></p></section>
+
+</div>
+<footer>JEV QuantProof v0.1 · 试运营 · 支付入口准备态(账户绑定需授权)</footer>
+</body></html>

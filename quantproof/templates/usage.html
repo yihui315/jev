@@ -1,0 +1,26 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>使用说明 / Usage — JEV QuantProof</title>
+<style>body{font-family:'Segoe UI','Microsoft YaHei',sans-serif;max-width:860px;margin:32px auto;color:#12213a;line-height:1.7;padding:0 20px}
+h1{color:#0b3d91}code{background:#eef2f8;padding:2px 6px;border-radius:4px}pre{background:#0f172a;color:#e2e8f0;padding:14px;border-radius:8px;overflow:auto}
+.warn{border-left:4px solid #991b1b;background:#fef2f2;padding:10px 14px;color:#991b1b}</style></head><body>
+<h1>使用说明 / Usage</h1>
+<h2>1. 上传数据格式 / Data format</h2>
+<p>CSV，首行为表头 <code>t,o,h,l,c,v</code>：<code>t</code> 为毫秒级 Unix 时间戳，<code>o/h/l/c/v</code> 为开高低收量，按时间升序，不得重复。</p>
+<p>CSV header <code>t,o,h,l,c,v</code>: <code>t</code> = Unix ms, ascending, no duplicates.</p>
+<h2>2. 创建订单 / Create order</h2>
+<pre>POST /api/order
+Content-Type: application/json
+
+{"email":"you@example.com","plan":"starter"}</pre>
+<p>订单创建后状态为 <code>UNPAID</code>。支付入口为准备态，系统不自动确认付款。</p>
+<h2>3. 生成报告 / Generate report</h2>
+<pre>POST /api/report
+Content-Type: application/json
+
+{"order_id":"QP-XXXX","strategy":"TrendFollow","lang":"zh","source":"demo"}</pre>
+<p><code>source=demo</code> 用内置 BTCUSDT 4h 真实历史副本；<code>source=upload</code> 需同时上传 <code>file</code>。返回 <code>report_id</code>，用 <code>GET /api/report/{report_id}/pdf</code> 下载。</p>
+<h2>4. 可用策略 / Available strategies</h2>
+<p><code>GET /api/strategies</code> 返回冻结策略库清单（如 TrendFollow、VolBreakout 等）。</p>
+<h2>5. 指标口径 / Metric definitions</h2>
+<p>胜率、盈亏比、Sharpe/Sortino 均为<b>单笔收益口径，未年化</b>；成本单边 0.15%（手续费 0.1% + 滑点 0.05%）。样本外按出场索引切分。缺失数据一律显示 <code>UNKNOWN</code>。</p>
+<div class="warn">免责声明：仅为历史数据验证结果，不构成投资建议，未来收益 UNKNOWN。无真实交易、无客户资金操作。</div>
+<p><a href="/">返回首页 / Home</a></p></body></html>

@@ -187,3 +187,9 @@ runtime/v1.1/**/shadow_endpoint.token
 apps/command_center_3d/e2e/cdp-profile*/
 # Wrangler local cache (never commit deployment state)
 .wrangler/
+
+# M10 商业化（quantproof 产品）：保护源码，排除运行时产物
+quantproof/__pycache__/
+quantproof/*.sqlite3
+quantproof/reports_out/
+quantproof/uploads/

@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JEV QuantProof — 策略验证与审计</title>
+<style>
+:root{--ink:#12213a;--blue:#0b3d91;--bg:#f6f9fe;--line:#dbe4f0;--muted:#5b6b82;--warn:#991b1b}
+*{box-sizing:border-box}body{margin:0;font-family:'Segoe UI','Microsoft YaHei',sans-serif;color:var(--ink);background:var(--bg);line-height:1.6}
+header{background:linear-gradient(135deg,#0b3d91,#1447a0);color:#fff;padding:48px 24px;text-align:center}
+header h1{margin:0 0 8px;font-size:32px}header p{margin:4px 0;opacity:.92}
+.wrap{max-width:1040px;margin:0 auto;padding:28px 20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:18px;box-shadow:0 2px 8px rgba(11,61,145,.05)}
+.card h3{margin:0 0 8px;color:var(--blue);font-size:16px}
+.price{font-size:28px;font-weight:700;color:var(--blue)}
+ul{padding-left:18px}li{margin:4px 0}
+.badge{display:inline-block;background:#e8f0fe;color:var(--blue);border-radius:20px;padding:3px 12px;font-size:12px;margin:2px}
+.warn{border-left:4px solid var(--warn);background:#fef2f2;padding:12px 16px;color:var(--warn);border-radius:6px}
+table{width:100%;border-collapse:collapse;background:#fff}th,td{border:1px solid var(--line);padding:8px 10px;text-align:left}th{background:#f2f6fc}
+a{color:var(--blue)}footer{text-align:center;color:var(--muted);padding:32px;font-size:13px}
+.hero-cta{display:inline-block;margin-top:16px;background:#fff;color:var(--blue);padding:10px 22px;border-radius:8px;text-decoration:none;font-weight:600}
+.lang{font-size:13px}
+section{margin:26px 0}
+code{background:#eef2f8;padding:2px 6px;border-radius:4px;font-size:12px}
+.qc-box{background:#fff;border:1px solid var(--line);border-radius:10px;padding:18px}
+.qc-grid{display:grid;grid-template-columns:2fr 1fr;gap:12px;align-items:start}
+.qc-box textarea,.qc-box select,.qc-box input{width:100%;padding:8px;border:1px solid var(--line);border-radius:6px;font-family:inherit}
+.qc-box textarea{min-height:130px;font-family:monospace;font-size:12px}
+.qc-actions{margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.qc-btn{background:var(--blue);color:#fff;border:0;border-radius:6px;padding:9px 18px;cursor:pointer;font-weight:600}
+.qc-result{white-space:pre-wrap;background:#f8fafc;border-left:3px solid var(--blue);padding:12px;margin-top:14px;font-size:13px;min-height:40px}
+.qc-order{margin-top:14px;border-top:1px dashed var(--line);padding-top:14px}
+.qc-order[hidden]{display:none}
+@media(max-width:720px){.qc-grid{grid-template-columns:1fr}}
+</style></head><body>
+<header>
+<h1>JEV QuantProof</h1>
+<p>策略验证与审计 · Deterministic Strategy Verification &amp; Audit</p>
+<p>冻结引擎 · 样本外分析 · 成本压力测试 · 可复现报告 / Frozen engine · OOS · Cost stress · Reproducible reports</p>
+<a class="hero-cta" href="#start">获取演示报告 / Get a demo report</a>
+</header>
+<div class="wrap">
+
+<section class="card">
+<h3>这是什么 / What it is</h3>
+<p><b>中文：</b>JEV QuantProof 用 SHA 锁定的确定性回测引擎，对你的量化策略做历史数据验证：样本内/样本外表现、胜率与盈亏比、手续费滑点压力、最大回撤与 Monte Carlo 估计，并生成可复现的 PDF 报告。我们卖的是<b>验证能力</b>，不是收益承诺。</p>
+<p><b>EN:</b> JEV QuantProof verifies your quantitative strategy on historical data with a SHA-locked deterministic backtest engine: in/out-of-sample performance, win rate &amp; profit factor, fee &amp; slippage stress, max drawdown and Monte Carlo estimates — delivered as a reproducible PDF. We sell <b>verification</b>, not return promises.</p>
+<div class="warn">本报告不构成投资建议，未来收益为 UNKNOWN，不接真实交易，不接触客户资金。/ Not investment advice. Future returns are UNKNOWN. No real trading, no customer funds.</div>
+</section>
+
+<section><h2>服务套餐 / Plans</h2><div class="grid">
+<div class="card"><h3>Starter · AI 策略体检</h3><div class="price">$99</div>
+<span class="badge">一次性 / one-time</span>
+<ul><li>数据完整性检查</li><li>冻结引擎确定性回测</li><li>样本内 / 样本外指标</li><li>最大回撤与胜率</li><li>PDF 验证报告</li></ul></div>
+<div class="card"><h3>Professional · 深度验证</h3><div class="price">$299</div>
+<span class="badge">一次性 / one-time</span>
+<ul><li>Starter 全部内容</li><li>手续费滑点压力测试</li><li>Monte Carlo 回撤估计</li><li>相对买入持有超额</li><li>参数敏感性 / 过拟合审计</li><li>引擎与结果 SHA 可复现指纹</li></ul></div>
+<div class="card"><h3>Monitoring · 自动监控</h3><div class="price">$99<span style="font-size:14px">/月</span></div>
+<span class="badge">订阅 / monthly</span>
+<ul><li>定期重跑验证</li><li>指标漂移告警</li><li>月度报告</li><li>人工复核 + 自动交付</li></ul></div>
+</div></section>
+
+<section id="start" class="card"><h3>开始 / Get started</h3>
+<p>1) 生成演示报告看样例；2) 创建订单；3) 上传你的 K 线 CSV（列：<code>t,o,h,l,c,v</code>，时间戳为毫秒）或直接选内置真实历史数据。</p>
+<p>1) Generate a demo report; 2) Create an order; 3) Upload your OHLCV CSV (columns <code>t,o,h,l,c,v</code>, ms timestamps) or use the embedded real history.</p>
+<p><b>演示数据：</b>BTCUSDT 4h 真实历史（内置副本）· <b>Demo data:</b> embedded real BTCUSDT 4h history.</p>
+<p><a href="/sales/SAMPLE_REPORT.pdf" download>下载真实样例报告 / Download real sample PDF</a> · 样例由冻结引擎真实数字生成，非客户数据、不构成投资建议。</p>
+<p style="font-family:monospace;font-size:12px;word-break:break-all">
+POST /api/order &nbsp; {"email":"you@example.com","plan":"starter"}<br>
+POST /api/report &nbsp; {"order_id":"QP-...","strategy":"TrendFollow","lang":"zh","source":"demo"}
+</p>
+<p><a href="/docs-use">使用说明 / Usage</a> · <a href="/privacy">隐私政策 / Privacy</a> · <a href="/terms">服务条款 / Terms</a> · <a href="/api/health">健康检查 / Health</a></p>
+</section>
+
+<section class="card"><h3>工作方式 / How it works</h3>
+<table><tr><th>步骤 / Step</th><th>说明 / Description</th></tr>
+<tr><td>数据校验 / Integrity</td><td>结构、OHLC 合理性、去重、排序；异常拒绝出结论 / rejects bad data</td></tr>
+<tr><td>回测 / Backtest</td><td>事件驱动、次根开盘成交、单边成本 0.15% / next-bar-open, 0.15% per side</td></tr>
+<tr><td>OOS</td><td>默认 72/28 切分，样本外独立统计 / 72/28 split, independent OOS stats</td></tr>
+<tr><td>压力 / Stress</td><td>+0/5/10/20/50 bps 滑点下的净收益退化 / net return degradation</td></tr>
+<tr><td>风险 / Risk</td><td>最大回撤 + Monte Carlo bootstrap / MDD + MC bootstrap</td></tr>
+<tr><td>溯源 / Provenance</td><td>引擎与结果 SHA256，可复现 / engine &amp; result SHA256, reproducible</td></tr>
+</table></section>
+
+<section id="quickcheck" class="qc-box">
+<h3>免费体检 / Free Quick Check</h3>
+<p>粘贴带有 <code>t,o,h,l,c,v</code> 表头的 CSV（时间戳为毫秒，至少 60 行）。免费结果只给核心摘要，不给完整过拟合审计与完整 PDF。</p>
+<div class="qc-grid">
+<textarea id="qcCsv" placeholder="t,o,h,l,c,v&#10;1700000000000,42000,42100,41900,42050,123.45&#10;..."></textarea>
+<div>
+<label for="qcStrategy">策略 / Strategy<br><select id="qcStrategy"><option value="">默认 / Default (TrendFollow)</option></select></label>
+<p class="lang">留空即使用 TrendFollow。策略清单来自 <code>/api/strategies</code>。</p>
+<button id="qcSubmit" class="qc-btn" type="button">提交免费体检 / Run free check</button>
+</div>
+</div>
+<pre id="qcResult" class="qc-result">尚未提交 / Not submitted yet.</pre>
+<div id="qcOrderBox" class="qc-order" hidden>
+<b>需要完整 PDF 验证报告？/ Need the full PDF?</b>
+<p>创建订单只进入人工确认准备态，不扣款、不自动确认付款。</p>
+<div class="qc-grid">
+<input id="qcEmail" type="email" placeholder="you@example.com">
+<select id="qcPlan"><option value="starter">Starter · $99</option><option value="professional">Professional · $299</option><option value="monitoring_monthly">Monitoring · $99/月</option></select>
+</div>
+<div class="qc-actions"><button id="qcOrderBtn" class="qc-btn" type="button">创建订单 / Create order</button><a href="/sales/SAMPLE_REPORT.pdf" download>先看样例 / View sample PDF</a></div>
+<pre id="qcOrderResult" class="qc-result">尚未创建订单 / No order created.</pre>
+</div>
+</section>
+
+<script>
+(function(){
+  var csv = document.getElementById('qcCsv');
+  var strat = document.getElementById('qcStrategy');
+  var result = document.getElementById('qcResult');
+  var orderBox = document.getElementById('qcOrderBox');
+  var orderResult = document.getElementById('qcOrderResult');
+  var show = function(v){ return (v === null || v === undefined || v === '') ? 'UNKNOWN' : String(v); };
+
+  fetch('/api/strategies').then(function(r){return r.json();}).then(function(d){
+    (d.strategies || []).forEach(function(s){
+      var opt = document.createElement('option');
+      opt.value = s.key;
+      opt.textContent = (s.name || s.key) + ' (' + s.key + ')';
+      strat.appendChild(opt);
+    });
+  }).catch(function(){});
+
+  document.getElementById('qcSubmit').addEventListener('click', function(){
+    result.textContent = '正在用冻结引擎计算… / Running frozen engine…';
+    fetch('/api/quickcheck', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({content:csv.value, filename:'quickcheck.csv', strategy:strat.value || 'TrendFollow'})
+    }).then(function(r){return r.json();}).then(function(b){
+      var s = b.summary || {};
+      var ra = b.risk_assessment || {};
+      var integ = b.integrity ? (b.integrity.ok ? 'OK' : 'FAILED (' + show(b.integrity.n_issues) + ' issues)') : 'UNKNOWN';
+      var lines = [
+        '状态 / status: ' + show(b.status) + (b.reason ? ' (' + b.reason + ')' : ''),
+        '数据完整性 / integrity: ' + integ,
+        'K线数 / bars: ' + show(s.n_bars),
+        '交易数 / trades: ' + show(s.n_trades),
+        '样本外净收益 / OOS net: ' + show(s.oos_net),
+        '最大回撤 / max drawdown: ' + show(s.max_drawdown),
+        '相对基准超额 / excess: ' + show(s.excess),
+        '风险标签 / risk codes: ' + ((ra.codes || []).join(', ') || 'UNKNOWN'),
+        '风险说明 / detail: ' + show(ra.detail),
+        '升级 / upgrade: ' + ((b.upgrade && b.upgrade.not_in_free_summary || []).join('; ')),
+        '定价 / prices USD: ' + JSON.stringify((b.upgrade || {}).prices_usd || {}),
+        '免责 / disclaimer: ' + show(ra.disclaimer)
+      ];
+      result.textContent = lines.join('\n');
+      orderBox.hidden = false;
+    }).catch(function(e){ result.textContent = 'QUICKCHECK_FAILED: ' + e; });
+  });
+
+  document.getElementById('qcOrderBtn').addEventListener('click', function(){
+    var email = document.getElementById('qcEmail').value.trim();
+    if (!email) { orderResult.textContent = 'EMAIL_REQUIRED'; return; }
+    orderResult.textContent = '正在创建订单（不扣款）… / Creating order (no charge)…';
+    fetch('/api/order', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({email:email, plan:document.getElementById('qcPlan').value})
+    }).then(function(r){return r.json();}).then(function(b){
+      var o = b.order || {};
+      orderResult.textContent = '订单 / order: ' + show(o.order_id) +
+        '\n金额 / amount USD: ' + show(o.amount_usd) +
+        '\n支付状态 / payment: ' + show(o.payment_status) +
+        '\n支付入口 / payment entry: ' + show((b.payment || {}).status) +
+        '\n说明 / note: ' + show((b.payment || {}).note) +
+        '\n查询进度 / status: GET /api/order/' + show(o.order_id) + '/status';
+    }).catch(function(e){ orderResult.textContent = 'ORDER_FAILED: ' + e; });
+  });
+})();
+</script>
+
+</div>
+<footer>JEV QuantProof v0.1 · 试运营 · 支付入口准备态（收款账户绑定需授权）/ Payment entry in preparation (account binding requires authorization)</footer>
+</body></html>

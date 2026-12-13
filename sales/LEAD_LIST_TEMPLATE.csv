@@ -1,0 +1,6 @@
+﻿lead_id,segment,language,company,contact_name,role,public_source,channel,status,last_touch,notes
+L0001,quant_fund,zh,,,,,"公开行业名录/会议名单",待人工补充,NEW,,禁止虚构联系方式；需主理人用授权渠道补充
+L0002,prop_trading,en,,,,,"LinkedIn/专业社群",待人工补充,NEW,,个性化开发；禁止群发
+L0003,retail_quant,zh,,,,,"量化社区/论坛",待人工补充,NEW,,提供 99 美元 Starter 试点
+L0004,crypto_team,en,,,,,"GitHub/开发者社区",待人工补充,NEW,,强调 OOS 与成本压力差异化
+L0005,fintech,zh,,,,,"行业协会",待人工补充,NEW,,团队订阅 99/月 潜在

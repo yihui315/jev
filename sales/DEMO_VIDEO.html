@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JEV QuantProof — 产品演示 / Product Demo</title>
+<style>
+:root{--blue:#0b3d91;--ink:#12213a;--line:#dbe4f0;--bg:#0d1730;--ok:#22c55e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#e8eefc;font-family:'Segoe UI','Microsoft YaHei',sans-serif}
+.stage{max-width:960px;margin:0 auto;padding:24px}
+.bar{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.bar h1{font-size:20px;margin:0;flex:1}
+.tag{font-size:11px;background:#1c2b52;border:1px solid #2d4278;border-radius:12px;padding:4px 10px;color:#9fb6e8}
+.screen{background:#f7f9ff;color:var(--ink);border-radius:12px;min-height:440px;padding:26px;position:relative;overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,.4)}
+.screen h2{color:var(--blue);margin:0 0 6px;font-size:22px}
+.screen .sub{color:#5b6b82;font-size:13px;margin-bottom:18px}
+.step{opacity:0;position:absolute;inset:26px;transition:opacity .5s}
+.step.active{opacity:1;position:relative}
+.ctrl{display:flex;gap:10px;align-items:center;margin-top:16px}
+button{background:var(--blue);color:#fff;border:0;border-radius:8px;padding:9px 18px;font-weight:700;cursor:pointer}
+button.ghost{background:#1c2b52;color:#c9d8f5}
+.progress{flex:1;height:6px;background:#1c2b52;border-radius:4px;overflow:hidden}
+.progress i{display:block;height:100%;background:var(--ok);width:0;transition:width .3s}
+code{background:#eef2f8;padding:2px 6px;border-radius:4px;font-size:12px}
+.metric{display:inline-block;background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:6px;min-width:118px}
+.metric b{display:block;font-size:20px;color:var(--blue)}
+.metric.neg b{color:#c0392b}
+.metric span{font-size:11px;color:#5b6b82}
+.note{font-size:12px;color:#93a4c6;margin-top:12px;line-height:1.6}
+</style></head><body>
+<div class="stage">
+<div class="bar"><h1>JEV QuantProof · 产品演示 / Product Demo</h1><span class="tag">交互式演示 · 非录屏</span><span class="tag">真实引擎数据</span></div>
+<div class="screen" id="screen">
+
+<div class="step active" data-t="0">
+<h2>1 · 数据完整性检查 / Integrity Check</h2>
+<div class="sub">客户上传 OHLCV CSV(列 t,o,h,l,c,v),系统先校验结构、OHLC 合理性、去重、时间排序。坏数据直接拒绝,不出结论。</div>
+<code>POST /api/check</code> → 2400 bars, issues=0, ok=true<br><br>
+<div class="metric"><span>数据源</span><b>真实历史</b></div>
+<div class="metric"><span>K 线数</span><b>2400</b></div>
+<div class="metric"><span>校验结果</span><b>PASS</b></div>
+</div>
+
+<div class="step" data-t="1">
+<h2>2 · 确定性回测 + 样本外 / Backtest + OOS</h2>
+<div class="sub">SHA 锁定引擎,事件驱动、次根开盘成交、单边成本 0.15%;默认 72/28 切分,样本外独立统计。</div>
+<div class="metric"><span>引擎 SHA256</span><b style="font-size:12px">0a7288ec…</b></div>
+<div class="metric"><span>总交易</span><b>36</b></div>
+<div class="metric neg"><span>全样本净收益</span><b>-9.28%</b></div>
+<div class="metric"><span>最大回撤</span><b>16.51%</b></div>
+<div class="metric"><span>样本内 / 外</span><b>18 / 18</b></div>
+</div>
+
+<div class="step" data-t="2">
+<h2>3 · 成本压力 + Monte Carlo / Stress &amp; Risk</h2>
+<div class="sub">每边额外 0/5/10/20/50 bps 滑点下的净收益退化;Monte Carlo 收益 bootstrap 估计回撤分布。</div>
+<div class="metric neg"><span>MC 亏损概率</span><b>81.1%</b></div>
+<div class="metric neg"><span>终值 P50</span><b>-9.85%</b></div>
+<div class="metric"><span>滑点档位</span><b>5 档</b></div>
+<div class="metric"><span>结果指纹</span><b style="font-size:12px">30bda571…</b></div>
+</div>
+
+<div class="step" data-t="3">
+<h2>4 · 可复现 PDF 报告 / Reproducible Report</h2>
+<div class="sub">全部指标、数据来源、引擎与结果双 SHA 写入 PDF;未来收益标注 UNKNOWN,不构成投资建议。</div>
+<div class="metric"><span>PDF 大小</span><b>172 KB</b></div>
+<div class="metric"><span>生成方式</span><b>Chrome 打印</b></div>
+<div class="metric"><span>真实交易</span><b>false</b></div>
+<div class="metric"><span>客户资金</span><b>不接触</b></div>
+<div class="note">样例文件:DEMO_SAMPLE_TrendFollow.pdf · 演示数据 = 内置真实 BTCUSDT 4h 历史副本(公开交易所历史),非合成;结果包含负收益,如实呈现。</div>
+</div>
+
+</div>
+<div class="ctrl">
+<button id="play">▶ 播放演示</button>
+<button id="prev" class="ghost">上一步</button>
+<button id="next" class="ghost">下一步</button>
+<div class="progress"><i id="bar"></i></div>
+<span id="counter" class="tag">1 / 4</span>
+</div>
+<p class="note">说明:本文件是零依赖的交互式分步演示(非视频录屏,环境无 ffmpeg/PIL)。每一步展示的数字来自真实引擎 analyze() 输出,可在 <code>/api/analyze</code> 复现。如需视频录屏,请在有录屏工具的环境打开本页面录制。</p>
+</div>
+<script>
+const steps=[...document.querySelectorAll('.step')];let i=0,timer=null;
+function show(n){i=(n+steps.length)%steps.length;steps.forEach((s,k)=>s.classList.toggle('active',k===i));
+document.getElementById('counter').textContent=(i+1)+' / '+steps.length;
+document.getElementById('bar').style.width=((i+1)/steps.length*100)+'%';}
+function play(){if(timer){clearInterval(timer);timer=null;document.getElementById('play').textContent='▶ 播放演示';return;}
+document.getElementById('play').textContent='⏸ 暂停';timer=setInterval(()=>show(i+1),3200);}
+document.getElementById('play').onclick=play;
+document.getElementById('next').onclick=()=>show(i+1);
+document.getElementById('prev').onclick=()=>show(i-1);
+show(0);
+</script>
+</body></html>

@@ -1,0 +1,148 @@
+{
+  "generated_at": "2026-12-03T10:23:25.255526+08:00",
+  "repo": "D:\\jev",
+  "nature": "READ-ONLY identity matrix; no git mutation; no service touched",
+  "baseline_identities": {
+    "feat/jev-trading-workbench@e5e34ff": {
+      "head": "e5e34ff404bdbe51dca0d853f3d6ab4262433017",
+      "date": "2026-11-05T20:59:40+08:00",
+      "subject": "fix(ci): repair invalid workflow YAML (heredoc block scalars)",
+      "worktree": "D:/jev",
+      "branch": "feat/jev-trading-workbench",
+      "product_freeze_resolved": "9bfcc8d61e41fb364cd45e4cb3c9eda46db780bb",
+      "scripts_freeze_manifest": "401a3f0b38a728835454293a2a1e915f69b467b2",
+      "note": "Primary checkout. V4.1 trading-workbench line. NOT the JCC v1.3 release branch."
+    },
+    "release/jcc-v1.3-final@b8b2e60": {
+      "head": "b8b2e60cd95c67ea1941098dd98c839f38ae4c58",
+      "date": "2026-11-09T06:42:00+08:00",
+      "subject": "Merge pull request #4 from yihui315/feat/jev-cloudflare-staging",
+      "branches_containing": [
+        "remotes/origin/release/jcc-v1.3-final"
+      ],
+      "note": "REMOTE-ONLY. Local release/jcc-v1.3-final HEAD is cb35fba (2026-11-02). Do NOT conflate local vs remote."
+    },
+    "release/jcc-v1.3-final@local-cb35fba": {
+      "head": "cb35fba12ed9fa7b40625fe4a5f7ac610f668737",
+      "date": "2026-11-02T12:08:59+08:00",
+      "subject": "fix(command-center): humanize provider 451/SSL + launch scope-mismatch errors",
+      "note": "Local branch tip. Differs from remote b8b2e60 by the cloudflare-staging merge."
+    },
+    "v2ops-worktree@6d2e139": {
+      "head": "6d2e1399fec0ea4d3a710dec369d1ed934d03101",
+      "worktree": "D:/jev_worktrees/v2ops",
+      "branch": "feature/jev-v2-ops-integration",
+      "product_freeze_resolved": "9bfcc8d61e41fb364cd45e4cb3c9eda46db780bb",
+      "scripts_freeze_manifest": "401a3f0b38a728835454293a2a1e915f69b467b2",
+      "note": "Independent V2 ops worktree with its own dirty evidence files. Never merge its test results with D:/jev."
+    },
+    "V1.3-product-freeze@9bfcc8d": {
+      "head": "9bfcc8d61e41fb364cd45e4cb3c9eda46db780bb",
+      "resolved_from": "git log -1 --format=%H -- docs/v1_3/FINAL_PRODUCT_FREEZE.md",
+      "stable_across": [
+        "D:/jev",
+        "D:/jev_worktrees/v2ops",
+        "D:/jev-cloud-staging",
+        "D:/jev_worktrees/research_factory"
+      ],
+      "note": "Self-resolving anchor; identical value in all four measured worktrees."
+    },
+    "scripts-freeze-manifest@401a3f0": {
+      "head": "401a3f0b38a728835454293a2a1e915f69b467b2",
+      "file": "artifacts/release/freeze_manifest.json",
+      "schema": "jcc/scripts-freeze/2",
+      "rebaseline_from": "cdbb3ca791aa341bc4e6e6c9cbf6064f689155e2",
+      "note": "Scripts freeze only; what freeze_check.py was wrongly asked to compare against product HEAD."
+    }
+  },
+  "freeze_anchors": {
+    "401a3f0": {
+      "full": "401a3f0b38a728835454293a2a1e915f69b467b2",
+      "date": "2026-09-26T23:39:40+08:00",
+      "subject": "chore(final): commit release evidence produced by the FINAL pipeline run",
+      "version": "JCC v1.0 FINAL / scripts-freeze/2",
+      "gate_role": "Scripts freeze manifest head_sha; final_gate_result evidence_pre_gate_sha",
+      "product_scope": "scripts/ tree freeze (19 script files), NOT product source freeze",
+      "referenced_by": [
+        "artifacts/release/freeze_manifest.json:head_sha",
+        "artifacts/acceptance/final_gate_result.json:evidence_pre_gate_sha"
+      ],
+      "tags": [
+        "jcc-v1.0-stable",
+        "jcc-v1.0.1-ops",
+        "jcc-v1.1-base",
+        "jcc-v1.3-final",
+        "jcc-v1.3-product-local"
+      ]
+    },
+    "4925bb4": {
+      "full": "4925bb4e917c274c127878b58c2367b272310591",
+      "date": "2026-09-28T10:32:29+08:00",
+      "subject": "chore(release): re-anchor A8 freeze note for v1.1 final acceptance",
+      "version": "JCC v1.1 final acceptance",
+      "gate_role": "RELEASE_FREEZE in final_gate_run.py:171; arch/security/SRE GO re-signature anchor",
+      "product_scope": "v1.1 product freeze (core.py 93ee369f + server.py 392059e6 A8-pinned)",
+      "referenced_by": [
+        "artifacts/acceptance/final_gate_run.py:171 RELEASE_FREEZE",
+        "artifacts/acceptance/final_architecture_go.json:release_sha",
+        "artifacts/acceptance/final_security_go.json:release_sha",
+        "artifacts/acceptance/final_sre_go.json:release_sha"
+      ],
+      "tags": [
+        "jcc-v1.1-local",
+        "jcc-v1.2-visual-local",
+        "jcc-v1.3-final",
+        "jcc-v1.3-product-local"
+      ],
+      "note": "Re-anchor from stale 5ab5e20d was a RELEASE-BASELINE-OUTDATED correction; product bytes unchanged."
+    },
+    "9bfcc8d": {
+      "full": "9bfcc8d61e41fb364cd45e4cb3c9eda46db780bb",
+      "date": "2026-09-30T01:42:10+08:00",
+      "subject": "v1.3.4-wave10: the operational plane is measured in a real browser",
+      "version": "JCC v1.3 Product Edition (v1.3.4 wave10)",
+      "gate_role": "PRODUCT_FREEZE_SHA — self-resolving via git log -1 -- docs/v1_3/FINAL_PRODUCT_FREEZE.md; 3 gate legs signed here",
+      "product_scope": "packages/jcc_core + apps/command_center_3d (v1.3 product surface)",
+      "referenced_by": [
+        "artifacts/release/v1.3_product/V1_3_RELEASE_MANIFEST.json:product_freeze_sha",
+        "artifacts/release/v1.3_product/legs/V1_3_SIGNED_LEG_ARCH.json",
+        "docs/v1_3/FINAL_PRODUCT_FREEZE.md self-resolution"
+      ],
+      "tags": [
+        "jcc-v1.3-final",
+        "jcc-v1.3-provider-baseline",
+        "jcc-v1.3.4-product-local"
+      ],
+      "measured_in_worktrees": [
+        "D:/jev",
+        "D:/jev_worktrees/v2ops",
+        "D:/jev-cloud-staging",
+        "D:/jev_worktrees/research_factory"
+      ]
+    },
+    "3a382de": {
+      "full": "3a382de68766718c10c3cea8578af0af137da75f",
+      "date": "2026-10-04T12:26:35+08:00",
+      "subject": "fix(relocation): the remaining live code paths, and the security artifact they moved",
+      "version": "JCC v1.3.5 relocation / FINAL_CLOSURE operative freeze",
+      "gate_role": "NEW_FREEZE_CANDIDATE in FINAL_CLOSURE_STATUS.md; operative freeze for re-certification (NOT cb56658)",
+      "product_scope": "28 product-source files changed at this commit; relocation code paths F:/ -> derived root",
+      "referenced_by": [
+        "docs/v1_3/FINAL_CLOSURE_STATUS.md:23 NEW_FREEZE_CANDIDATE=3a382de",
+        "docs/v1_3/RELOCATION_CLOSURE_VERDICT.md written at HEAD 3a382de",
+        "artifacts/release/v1.3_final/PREFLIGHT_TRUTH.json:product_freeze_sha"
+      ],
+      "tags": [
+        "jcc-v1.3-final",
+        "jcc-v1.3-provider-baseline"
+      ],
+      "note": "Docs explicitly forbid carrying PASS_AT_9bfcc8d forward; full re-measure required at this freeze."
+    }
+  },
+  "cross_worktree_invariant": {
+    "product_freeze_sha": "9bfcc8d61e41fb364cd45e4cb3c9eda46db780bb",
+    "scripts_freeze_sha": "401a3f0b38a728835454293a2a1e915f69b467b2",
+    "measured_worktrees": 4,
+    "verdict": "STABLE — same anchors in all measured worktrees; not a cross-worktree mixing source"
+  }
+}
