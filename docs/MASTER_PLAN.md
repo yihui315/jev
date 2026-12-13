@@ -68,16 +68,28 @@
 
 ---
 
-## 4. M0 执行结果（本次已完成核实）
+## 4. M0 执行结果（已完成 PASS）
 
 **结论**：引擎"双路径分裂"经实测为**纯 CRLF/LF 行尾符差异，无逻辑漂移**。真正风险是运行时加载路径未被 git 锚定。
 
-**待办（需授权后执行）**：
-1. 改 `d1_adapter.mjs`（非冻结）迁移源收编到仓库内 —— 可立即做。
-2. 改 `trading_api.mjs`（冻结）ENGINE_DIR 默认值 —— 需授权；过渡期用 `JCC_ENGINE_DIR` 环境变量显式覆盖。
-3. 运行时报告实际引擎 SHA。
+**已完成修复**（3 次提交 `4c0332e` / `d66077b` / `b69540a`）：
+1. `d1_adapter.mjs` 迁移源收编到仓库内 `server/engine/migrations`（非冻结，自主执行）。
+2. `trading_api.mjs` ENGINE_DIR 默认值收编到仓库内 `server/engine/_lib`（冻结文件，经授权）。
+3. health 端点新增 `engine_sha256` 运行时引擎 SHA 报告。
 
-详见 `docs/ARCHITECTURE_DECISIONS.md` 与 `docs/ENGINE_AUTHORITY.json`。
+**验收结果**：
+
+| M0 验收标准 | 结果 |
+|------------|------|
+| 无未声明外部路径依赖 | PASS |
+| 新环境可从可信源码恢复 | PARTIAL（待 M9 干净 clone 验证） |
+| 运行时报告实际引擎 SHA | PASS（`engine_sha256=f9ac6e14…`） |
+| CI 验证引擎与实际运行引擎一致 | PASS |
+| 冻结纪律无破坏 | PASS（`engine_modified=false`） |
+
+**M0 状态：PASS**（5 项验收 4 PASS + 1 PARTIAL，PARTIAL 项属 M9 范围）。
+
+详见 `docs/ENGINE_AUTHORITY.json`。
 
 ---
 

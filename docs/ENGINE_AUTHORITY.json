@@ -70,15 +70,25 @@
       "verification": "v13_migration_idempotency.mjs 15 项全 PASS；临时 DB 实测迁移源解析到仓库内"
     },
     "engine_dir_rehome": {
-      "status": "PENDING_AUTHORIZATION",
-      "file": "apps/command_center_3d/server/trading_api.mjs:33-34 (冻结文件)",
-      "change": "ENGINE_DIR 默认值从外部 worktree 改为仓库内 server/engine/_lib",
-      "reason": "trading_api.mjs 是冻结文件（SHA 112bd7c4…db895 自 G22 未改），按冻结纪律需提交变更包等授权",
-      "transition": "授权前可用 JCC_ENGINE_DIR 环境变量显式指向仓库内路径作为过渡"
+      "status": "DONE",
+      "file": "apps/command_center_3d/server/trading_api.mjs:33-34 (冻结文件，已授权)",
+      "change": "ENGINE_DIR 默认值从外部 worktree 改为仓库内 server/engine/_lib；NR_TRUSTED 默认值改为 server/engine/。保留 JCC_ENGINE_DIR/JCC_NR_TRUSTED 显式覆盖。",
+      "verification": "/api/jev/health 返回 engine_imported_from=仓库内路径，engine_modified=false"
     },
     "runtime_sha_reporting": {
-      "status": "NOT_STARTED",
-      "detail": "运行时报告实际引擎 SHA 能力待 M0 引擎收编完成后实现"
+      "status": "DONE",
+      "file": "apps/command_center_3d/server/trading_api.mjs (health 端点)",
+      "change": "启动时计算 paper-server.mjs 归一化 SHA256，health 返回 engine_sha256 字段",
+      "verification": "engine_sha256=f9ac6e142446ef2aa8deb928f2b129eb2d42f4227d1bc22469191087312e4d74，与仓库内引擎归一化 SHA 一致"
     }
+  },
+
+  "m0_status": "PASS",
+  "m0_acceptance": {
+    "no_undeclared_external_path": "PASS（ENGINE_DIR/NR_TRUSTED 默认收编到仓库内，仅留显式 env 覆盖）",
+    "recover_from_trusted_source": "PARTIAL（git 仓库即可信源，干净 clone 恢复待 M9 验证）",
+    "runtime_reports_engine_sha": "PASS（health.engine_sha256 运行时计算）",
+    "ci_engine_matches_runtime": "PASS（两者均指向仓库内 server/engine/_lib）",
+    "freeze_discipline_intact": "PASS（engine_modified=false，冻结文件变更经授权）"
   }
 }
