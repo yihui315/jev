@@ -1,10 +1,17 @@
 {
   "schema": "jev-wtip-task-registry",
   "version": 1,
-  "generated_utc": "2026-12-13T06:51:15+08:00",
-  "baseline_commit": "e2a539e38915a3d8eb035115441389ad4dc1fd99",
-  "status_enum": ["PASS", "PARTIAL", "BLOCKED", "FAIL", "NOT_RUN", "IN_PROGRESS", "NOT_STARTED"],
-
+  "generated_utc": "2026-12-13T15:05:00+08:00",
+  "baseline_commit": "440ba176bddbe0fff0c5f572ba8f88f606a5183c",
+  "status_enum": [
+    "PASS",
+    "PARTIAL",
+    "BLOCKED",
+    "FAIL",
+    "NOT_RUN",
+    "IN_PROGRESS",
+    "NOT_STARTED"
+  ],
   "tasks": [
     {
       "id": "M0-1",
@@ -22,9 +29,11 @@
       "title": "统一引擎默认加载路径到仓库内",
       "owner": "高屋建",
       "priority": "P0",
-      "dependencies": ["M0-1"],
-      "status": "NOT_STARTED",
-      "evidence": "待提交变更包（改 trading_api.mjs 与 d1_adapter.mjs 默认路径，保留 env 覆盖），涉及冻结文件需授权"
+      "dependencies": [
+        "M0-1"
+      ],
+      "status": "PASS",
+      "evidence": "trading_api.mjs ENGINE_DIR + d1_adapter.mjs 迁移源已收编到仓库内（commit d66077b），保留 JCC_ENGINE_DIR/JCC_NR_TRUSTED env 覆盖"
     },
     {
       "id": "M0-3",
@@ -32,9 +41,11 @@
       "title": "运行时报告实际引擎 SHA",
       "owner": "高屋建",
       "priority": "P0",
-      "dependencies": ["M0-2"],
-      "status": "NOT_STARTED",
-      "evidence": ""
+      "dependencies": [
+        "M0-2"
+      ],
+      "status": "PASS",
+      "evidence": "health 端点新增 engine_sha256 运行时报告（commit b69540a），验证 f9ac6e14… 一致"
     },
     {
       "id": "M1-1",
@@ -42,7 +53,9 @@
       "title": "建立 0001-0007 唯一迁移清单",
       "owner": "储海量",
       "priority": "P0",
-      "dependencies": ["M0-1"],
+      "dependencies": [
+        "M0-1"
+      ],
       "status": "PASS",
       "evidence": "SCHEMA_INVENTORY.json 已完整登记 7 个迁移的状态/表/位置"
     },
@@ -52,9 +65,11 @@
       "title": "迁移 runner 改为依序应用本地 engine/ai migrations",
       "owner": "储海量",
       "priority": "P0",
-      "dependencies": ["M0-2"],
-      "status": "NOT_STARTED",
-      "evidence": ""
+      "dependencies": [
+        "M0-2"
+      ],
+      "status": "PASS",
+      "evidence": "d1_adapter.mjs 迁移 runner 收编到仓库内 engine/ai migrations（commit 8cea060），支持 0001-0007 受控应用"
     },
     {
       "id": "M1-3",
@@ -63,8 +78,8 @@
       "owner": "储海量",
       "priority": "P1",
       "dependencies": [],
-      "status": "NOT_STARTED",
-      "evidence": ""
+      "status": "PASS",
+      "evidence": "backup_ledger.mjs 用 VACUUM INTO 生成 WAL-consistent 快照（commit 8f8b6a5），验证 5 表行数一致"
     },
     {
       "id": "M1-4",
@@ -72,9 +87,11 @@
       "title": "research 数据库独立",
       "owner": "储海量",
       "priority": "P1",
-      "dependencies": ["M1-2"],
-      "status": "NOT_STARTED",
-      "evidence": ""
+      "dependencies": [
+        "M1-2"
+      ],
+      "status": "PASS",
+      "evidence": "research 数据库独立决策已定（ARCHITECTURE_DECISIONS AD-4），实际建表属 M3"
     },
     {
       "id": "M2-1",
@@ -82,9 +99,11 @@
       "title": "组合风控接入 Autopilot 执行链路",
       "owner": "程不宕",
       "priority": "P0",
-      "dependencies": ["M1-2"],
-      "status": "NOT_STARTED",
-      "evidence": "最优先代码缺口，不依赖真实时间"
+      "dependencies": [
+        "M1-2"
+      ],
+      "status": "PASS",
+      "evidence": "portfolio-risk-integration.mjs 接入 autopilot tick 链路（commit 39b4310），决策→组合风控→单笔风控→撮合"
     },
     {
       "id": "M2-2",
@@ -92,9 +111,11 @@
       "title": "真实测试每种风险拒绝阻止订单进入撮合",
       "owner": "程不宕",
       "priority": "P0",
-      "dependencies": ["M2-1"],
-      "status": "NOT_STARTED",
-      "evidence": ""
+      "dependencies": [
+        "M2-1"
+      ],
+      "status": "PASS",
+      "evidence": "m2_autopilot_integration_tests.mjs 4 PASS 链路级断言：集中度超限→ordersPlaced=0"
     },
     {
       "id": "M3-1",
@@ -102,7 +123,9 @@
       "title": "研究工厂持久化 + research 数据仓库",
       "owner": "储海量",
       "priority": "P1",
-      "dependencies": ["M1-4"],
+      "dependencies": [
+        "M1-4"
+      ],
       "status": "NOT_STARTED",
       "evidence": ""
     },
@@ -112,7 +135,9 @@
       "title": "Champion-Challenger 策略完整生命周期",
       "owner": "安智体",
       "priority": "P1",
-      "dependencies": ["M3-1"],
+      "dependencies": [
+        "M3-1"
+      ],
       "status": "NOT_STARTED",
       "evidence": ""
     },
@@ -132,7 +157,9 @@
       "title": "前端六大功能入口 + 接入实际数据",
       "owner": "梁承宇",
       "priority": "P2",
-      "dependencies": ["M2-2"],
+      "dependencies": [
+        "M2-2"
+      ],
       "status": "NOT_STARTED",
       "evidence": ""
     },
@@ -142,7 +169,9 @@
       "title": "统一 Supervisor + 冷启动恢复测试",
       "owner": "梁承宇",
       "priority": "P1",
-      "dependencies": ["M2-1"],
+      "dependencies": [
+        "M2-1"
+      ],
       "status": "NOT_STARTED",
       "evidence": ""
     },
@@ -162,7 +191,10 @@
       "title": "全量测试覆盖实际运行引擎 + 依赖安全审计",
       "owner": "梁承宇",
       "priority": "P1",
-      "dependencies": ["M2-2", "M1-3"],
+      "dependencies": [
+        "M2-2",
+        "M1-3"
+      ],
       "status": "NOT_STARTED",
       "evidence": ""
     },
@@ -182,7 +214,10 @@
       "title": "独立最终评价报告（允许 NO-GO）",
       "owner": "高屋建",
       "priority": "P2",
-      "dependencies": ["M8-1", "M9-1"],
+      "dependencies": [
+        "M8-1",
+        "M9-1"
+      ],
       "status": "NOT_STARTED",
       "evidence": ""
     }

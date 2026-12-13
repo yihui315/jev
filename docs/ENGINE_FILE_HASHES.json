@@ -1,0 +1,35 @@
+{
+  "schema": "jev-wtip-engine-hash-manifest",
+  "version": 1,
+  "generated_utc": "2026-12-13T15:05:00+08:00",
+  "baseline_commit": "440ba176bddbe0fff0c5f572ba8f88f606a5183c",
+  "note": "双哈希：raw=原始字节 SHA256（区分 CRLF/LF），norm=去 CR 归一化 SHA256（内容一致性）。两者分开记录，不混淆。当前仓库内引擎全部为 LF（raw==norm）。",
+  "engine_lib": [
+    { "file": "agent-orchestrator.mjs", "raw_sha256": "93e8a6579068a245", "norm_sha256": "93e8a6579068a245", "eol": "LF" },
+    { "file": "ai-core.mjs", "raw_sha256": "4bb2d2e58aeb1fee", "norm_sha256": "4bb2d2e58aeb1fee", "eol": "LF" },
+    { "file": "decimal.mjs", "raw_sha256": "5b32d4bd9e03ed57", "norm_sha256": "5b32d4bd9e03ed57", "eol": "LF" },
+    { "file": "equity-snapshot.mjs", "raw_sha256": "d1c784f8e1508db7", "norm_sha256": "d1c784f8e1508db7", "eol": "LF" },
+    { "file": "paper-ledger.mjs", "raw_sha256": "e7bd6e612b14e0ca", "norm_sha256": "e7bd6e612b14e0ca", "eol": "LF" },
+    { "file": "paper-server.mjs", "raw_sha256": "f9ac6e142446ef2a", "norm_sha256": "f9ac6e142446ef2a", "eol": "LF" },
+    { "file": "schema-version.mjs", "raw_sha256": "4110775875bab42a", "norm_sha256": "4110775875bab42a", "eol": "LF" },
+    { "file": "service-auth.mjs", "raw_sha256": "e4053fa6105da2ff", "norm_sha256": "e4053fa6105da2ff", "eol": "LF" },
+    { "file": "strategy-events.mjs", "raw_sha256": "b702b2dd69b23ed8", "norm_sha256": "b702b2dd69b23ed8", "eol": "LF" },
+    { "file": "strategy-registry.mjs", "raw_sha256": "ba2cd9463b932f11", "norm_sha256": "ba2cd9463b932f11", "eol": "LF" },
+    { "file": "verification.mjs", "raw_sha256": "ca5b72f12e18bf7c", "norm_sha256": "ca5b72f12e18bf7c", "eol": "LF" }
+  ],
+  "migrations": [
+    { "file": "0001_paper_ledger.sql", "raw_sha256": "fd3cb44eb57fb0ec", "norm_sha256": "fd3cb44eb57fb0ec", "source": "engine" },
+    { "file": "0002_server_paper_engine.sql", "raw_sha256": "3345004e15de6702", "norm_sha256": "3345004e15de6702", "source": "engine" },
+    { "file": "0003_fixed_point.sql", "raw_sha256": "c40252792a08f14d", "norm_sha256": "c40252792a08f14d", "source": "engine" },
+    { "file": "0004_strategy_registry.sql", "raw_sha256": "3ecf22f05cf94a15", "norm_sha256": "3ecf22f05cf94a15", "source": "engine" },
+    { "file": "0005_equity_snapshots.sql", "raw_sha256": "7d3f5f48b9e9c7c0", "norm_sha256": "7d3f5f48b9e9c7c0", "source": "engine" },
+    { "file": "0006_ai_decisions.sql", "raw_sha256": "d9d20b782b504f6d", "norm_sha256": "d9d20b782b504f6d", "source": "ai" },
+    { "file": "0007_phase_b_authz.sql", "raw_sha256": "45d2f30de5c8b65c", "norm_sha256": "45d2f30de5c8b65c", "source": "ai" }
+  ],
+  "env_overrides": {
+    "JCC_ENGINE_DIR": "覆盖引擎加载目录（trading_api.mjs 默认已收编到仓库内 engine/_lib）",
+    "JCC_NR_TRUSTED": "覆盖 nr-trusted 根目录（迁移源显式覆盖）",
+    "JCC_APPLY_MIGRATIONS_UPTO": "控制迁移应用上限（默认 3，可选 5/7）",
+    "JCC_DESK_API_PORT": "覆盖权威后端监听端口（默认 4791）"
+  }
+}
