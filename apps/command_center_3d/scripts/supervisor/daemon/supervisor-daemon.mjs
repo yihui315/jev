@@ -1,4 +1,4 @@
-// scripts/supervisor/supervisor-daemon.mjs — M7 统一 Supervisor 守护进程入口
+// scripts/supervisor/daemon/supervisor-daemon.mjs — M7 统一 Supervisor 守护进程入口
 //
 // 定位：把九阶段幂等编排骨架（supervisor.mjs）接上真实服务管理，实现
 // 无需 WorkBuddy 会话持续打开的 24/7 独立运行模式。
@@ -21,8 +21,8 @@
 //   - 不把 HTTP 200 等同于健康：校验有效 tick 前进 + 引擎 SHA。
 //   - 重启预算耗尽 → 停止自动重启并告警，绝不无限重启循环。
 
-import { createSupervisor, STAGES, DAEMON_BINDING } from "./supervisor.mjs";
-import { makeDeps } from "./core.mjs";
+import { createSupervisor, STAGES, DAEMON_BINDING } from "../supervisor.mjs";
+import { makeDeps } from "../core.mjs";
 import { createNodeFs } from "./node-fs.mjs";
 import { checkAllServices } from "./service-health.mjs";
 import { spawn } from "node:child_process";
@@ -31,7 +31,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const PROJECT_ROOT = path.resolve(__dirname, "..", "..", ".."); // scripts/supervisor -> command_center_3d
+const PROJECT_ROOT = path.resolve(__dirname, "..", "..", "..", ".."); // scripts/supervisor/daemon -> command_center_3d
 const SERVER_DIR = path.join(PROJECT_ROOT, "server");
 const RUNTIME_DIR = process.env.JCC_RUNTIME_DIR || path.join(SERVER_DIR, "runtime");
 const SUPERVISOR_DIR = process.env.JCC_SUPERVISOR_DIR || path.join(RUNTIME_DIR, "supervisor");

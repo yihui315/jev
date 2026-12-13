@@ -93,6 +93,10 @@ export default defineConfig({
     exclude: [
       ...configDefaults.exclude,
       "scripts/supervisor/supervisor.test.mjs",
+      // M7 守护运行层专项测试（手写 node 断言，非 vitest 套件）：与核心层
+      // supervisor.test.mjs 同类，由 CI 的 milestone step 以 `node <path>`
+      // 运行，不在 vitest 收集范围。
+      "scripts/supervisor/daemon/**/*.test.mjs",
       "server/ai/evidence/tests/inference-evidence.test.mjs",
       // P0-B: these two directories are EXCLUSIVELY hand-written
       // `node <path>` assertion runners owned by the CI gap-closure gate

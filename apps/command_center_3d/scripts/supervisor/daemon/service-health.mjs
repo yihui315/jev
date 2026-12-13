@@ -1,4 +1,4 @@
-// scripts/supervisor/service-health.mjs — M7 服务健康检查（真实语义，非 HTTP 200 即健康）
+// scripts/supervisor/daemon/service-health.mjs — M7 服务健康检查（真实语义，非 HTTP 200 即健康）
 //
 // 定位：Supervisor 守护进程的 cycleImpl 核心。对四个服务做深度健康判定：
 //   - 端口可达性（基础）

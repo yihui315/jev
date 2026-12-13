@@ -1,4 +1,4 @@
-// scripts/supervisor/node-fs.mjs — node:fs 到 supervisor fsImpl 契约的适配器
+// scripts/supervisor/daemon/node-fs.mjs — node:fs 到 supervisor fsImpl 契约的适配器
 //
 // 定位：把真实的 node:fs 包装成 core.mjs 依赖注入的 fsImpl 契约，让 supervisor
 // 骨架（原本用内存 fixture 测试）能在真实磁盘上运行 24/7 守护进程。

@@ -2,9 +2,9 @@
 
 import { createSupervisor } from "../scripts/supervisor/supervisor.mjs";
 import { makeDeps } from "../scripts/supervisor/core.mjs";
-import { createNodeFs } from "../scripts/supervisor/node-fs.mjs";
-import { checkAllServices, readAutopilotHeartbeat, checkServiceHealth } from "../scripts/supervisor/service-health.mjs";
-import { restartBudgetExceeded, recordRestart, SERVICE_CMDS, RESTART_BUDGET, LOG_MAX_BYTES } from "../scripts/supervisor/supervisor-daemon.mjs";
+import { createNodeFs } from "../scripts/supervisor/daemon/node-fs.mjs";
+import { checkAllServices, readAutopilotHeartbeat, checkServiceHealth } from "../scripts/supervisor/daemon/service-health.mjs";
+import { restartBudgetExceeded, recordRestart, SERVICE_CMDS, RESTART_BUDGET, LOG_MAX_BYTES } from "../scripts/supervisor/daemon/supervisor-daemon.mjs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
