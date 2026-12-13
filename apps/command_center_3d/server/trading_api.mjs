@@ -30,12 +30,15 @@ const RUNTIME = join(ROOT, "runtime");
 const PORT = Number(process.env.JCC_DESK_API_PORT || 4791);
 const HOST = "127.0.0.1";
 const ORIGIN = `http://${HOST}:${PORT}`;
+// M0 修复（AD-1/AD-5，已授权）：引擎与迁移源收编到仓库内，消除外部 worktree 硬编码。
+// 运行时引擎 = 仓库内 server/engine/_lib，与 CI 验证、git 版本控制三者一致。
+// 保留 JCC_ENGINE_DIR / JCC_NR_TRUSTED 环境变量作为显式覆盖点（向后兼容）。
 const ENGINE_DIR = resolve(process.env.JCC_ENGINE_DIR ||
-  "D:/数据分析/.workbuddy/v43-worktrees/nr-trusted/functions/_lib");
+  join(ROOT, "engine", "_lib"));
 const V46 = resolve(process.env.JCC_V46_ROOT || "D:/jev/artifacts/v46");
 const V45 = resolve(process.env.JCC_V45_ROOT || "D:/jev/artifacts/v45");
 const NR_TRUSTED = resolve(process.env.JCC_NR_TRUSTED ||
-  "D:/数据分析/.workbuddy/v43-worktrees/nr-trusted");
+  join(ROOT, "engine"));
 process.env.JCC_NR_TRUSTED = NR_TRUSTED;
 
 const VERIFIED_HOST = "data-api.binance.vision";
