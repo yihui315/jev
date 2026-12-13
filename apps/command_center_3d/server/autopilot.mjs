@@ -198,6 +198,15 @@ async function fetchAccount() {
       : (summary.dailyRealizedNetPnl != null ? Number(summary.dailyRealizedNetPnl) : null)),
     equityPeak: summary.equityPeak != null ? Number(summary.equityPeak)
       : (account.equityPeak != null ? Number(account.equityPeak) : null),
+    // 日初权益（dayStartEquity）：账户状态持久化字段，用于日亏损计算的真实基准。
+    // 缺失时不回填 initialCash（那是初始入金，不是当日基准），交给上层 fail-closed。
+    dayStartEquity: account.dayStartEquity != null ? Number(account.dayStartEquity) : null,
+    // 账户状态最后更新时间（ISO 字符串 → ms）。用于计算权益数据时效性
+    // （equitySnapshotAgeMs），缺失时返回 null（fail-closed，不得用 0 冒充「刚更新」）。
+    updatedAtMs: (() => {
+      const t = account.updatedAt != null ? Date.parse(account.updatedAt) : NaN;
+      return Number.isFinite(t) ? t : null;
+    })(),
     orders: account.orders || [],
     trades: account.trades || [],
   };
@@ -364,9 +373,10 @@ async function tick() {
       }
       return a;
     })(),
-    // 权益快照年龄：当前无独立权益快照表（0005 未落库），传 null 让数据过期检查 fail-closed，
-    // 绝不传 0 冒充「刚快照」。
-    equitySnapshotAgeMs: null,
+    // 权益快照年龄：账户状态最后更新时间（updatedAtMs）是权益数据时效性的诚实来源。
+    // updatedAtMs 缺失（账户从未下单/无时间戳）→ null，让数据过期检查 fail-closed；
+    // 绝不传 0 冒充「刚快照」，也绝不把「当前权益实时算」冒充成「快照刚写」。
+    equitySnapshotAgeMs: account.updatedAtMs != null ? Math.max(0, Date.now() - account.updatedAtMs) : null,
     activeStrategies: STRATEGY_VALIDATED
       ? [{ strategyId: STRATEGY_ID, symbols: RISK_ALLOWED_SYMBOLS.slice() }] : [],
     runtimeDir: RUNTIME_DIR,

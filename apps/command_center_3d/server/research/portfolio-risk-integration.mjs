@@ -166,7 +166,7 @@ export function integratePortfolioRisk(ctx, limits = {}, nowMs = Date.now()) {
   const lock = runtimeDir ? readRiskLock(runtimeDir, nowMs) : { locked: false };
   if (lock.locked) {
     const results = decisions.map((d) => ({
-      symbol: d.symbol, action: d.action, approved: false,
+      symbol: d.symbol, action: d.action, side: d.side, quantity: d.quantity, approved: false,
       code: "PORTFOLIO_LOCKED",
       reason: `组合风险熔断锁定中（${lock.triggeredCodes?.join(",") || "unknown"}），拒绝下单`,
       riskReducing: isRiskReducingOrder(d, positions),
@@ -185,16 +185,22 @@ export function integratePortfolioRisk(ctx, limits = {}, nowMs = Date.now()) {
   const projected = projectedPositions(positions, decisions);
 
   // 2. 组合级风控（对预计仓位）
+  // 数据诚实性（M2 修复）：equityPeakUsd / dailyRealizedNetPnlUsd / equitySnapshotAgeMs
+  // 三个字段的 null 必须【诚实传递】，绝不 `?? 0` 回填成 0：
+  //   - equityPeakUsd=null → checkMaxDrawdown fail-closed（无历史峰值不得冒充 0）
+  //   - dailyRealizedNetPnlUsd=null → checkDailyLoss fail-closed（无日盈亏不得冒充 0 亏损）
+  //   - equitySnapshotAgeMs=null → checkDataStaleness fail-closed（无快照年龄不得冒充 0=刚快照）
+  // 用 `?? 0` 会把「缺失」变成「0」，绕过 fail-closed，等于把缺失数据伪装成安全状态。
   const input = {
     positions: projected,
     marks: ctx.marks || {},
     equityUsd: ctx.equityUsd ?? 0,
-    equityPeakUsd: ctx.equityPeakUsd ?? 0,
+    equityPeakUsd: ctx.equityPeakUsd ?? null,
     correlationMatrix: ctx.correlationMatrix || {},
-    dailyRealizedNetPnlUsd: ctx.dailyRealizedNetPnlUsd ?? 0,
+    dailyRealizedNetPnlUsd: ctx.dailyRealizedNetPnlUsd ?? null,
     tradeCounts: ctx.tradeCounts || {},
     priceAgesMs: ctx.priceAgesMs || {},
-    equitySnapshotAgeMs: ctx.equitySnapshotAgeMs ?? 0,
+    equitySnapshotAgeMs: ctx.equitySnapshotAgeMs ?? null,
     activeStrategies: ctx.activeStrategies || [],
   };
   const portfolio = checkPortfolio(input, limits);
@@ -204,14 +210,17 @@ export function integratePortfolioRisk(ctx, limits = {}, nowMs = Date.now()) {
     writeRiskLock(runtimeDir, portfolio.triggeredCodes, portfolio.detail, nowMs);
   }
 
-  // 4. 逐决策裁决：组合级 fail 时，减险订单仍允许，加险/中性订单拒绝
+  // 4. 逐决策裁决：组合级 fail 时，减险订单仍允许，加险/中性订单拒绝。
+  // 关键：results 必须携带 side 和 quantity（与 decisions 的标识一致），否则
+  // 下游（autopilot）用 `${symbol}|${action}|${side}|${quantity}` 做批准表 key 时
+  // 永远匹配不上，组合级拒绝会被 fallback 成 true 绕过（M2 已实测的 bug）。
   const results = decisions.map((d) => {
     if (portfolio.approved) {
-      return { symbol: d.symbol, action: d.action, approved: true, code: "PORTFOLIO_APPROVED", reason: "组合级风控通过" };
+      return { symbol: d.symbol, action: d.action, side: d.side, quantity: d.quantity, approved: true, code: "PORTFOLIO_APPROVED", reason: "组合级风控通过" };
     }
     const reducing = isRiskReducingOrder(d, positions);
     return {
-      symbol: d.symbol, action: d.action,
+      symbol: d.symbol, action: d.action, side: d.side, quantity: d.quantity,
       approved: reducing, // 仅减险订单放行
       code: reducing ? "PORTFOLIO_APPROVED_RISK_REDUCING" : "PORTFOLIO_HOLD",
       reason: reducing
