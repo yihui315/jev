@@ -23,6 +23,7 @@ import { fileURLToPath } from "node:url";
 import { riskCheck, RISK_ALLOWED_SYMBOLS, RISK_CODES } from "./ai/risk-gate.mjs";
 import { validateStrategyManifest } from "./strategy-gate.mjs";
 import { verifySchemaVersion } from "./engine/_lib/schema-version.mjs";
+import { integratePortfolioRisk, readRiskLock } from "./research/portfolio-risk-integration.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -176,16 +177,26 @@ async function fetchKlines(symbol, interval = "1m", limit = LOOKBACK_MIN) {
 }
 
 // 权威账户（server-authoritative-paper，只读）
-// 返回归一化后的 account 对象（含 cash/positions），无账户时返回 null
+// 返回归一化后的 account 对象（含 cash/positions/equity/realizedPnl），无账户时返回 null
 async function fetchAccount() {
   const r = await jevFetch("/api/jev/paper/account");
   const data = r.json && r.json.data ? r.json.data : r.json;
   // data 可能是 { account, summary, ... } 信封，也可能是 account 本体
   const account = data && data.account ? data.account : data;
   if (!account || typeof account !== "object") return null;
+  const summary = data && data.summary ? data.summary : {};
   return {
     cash: typeof account.cash === "number" ? account.cash : Number(account.cash || 0),
     positions: account.positions || {},
+    equity: summary.equity != null ? Number(summary.equity)
+      : (account.equity != null ? Number(account.equity)
+      : (account.cash != null ? Number(account.cash) : null)),
+    realizedPnl: summary.realizedPnl != null ? Number(summary.realizedPnl)
+      : (account.realizedPnl != null ? Number(account.realizedPnl) : 0),
+    equityPeak: summary.equityPeak != null ? Number(summary.equityPeak)
+      : (account.equityPeak != null ? Number(account.equityPeak) : null),
+    orders: account.orders || [],
+    trades: account.trades || [],
   };
 }
 
@@ -318,8 +329,68 @@ async function tick() {
   const decisions = account ? decide(tickers, closesBySymbol, account) : [];
   out.decisions = decisions.map((d) => ({ symbol: d.symbol, action: d.action, side: d.side, quantity: d.quantity, reason: d.reason }));
 
+  // 3.5. 组合级风控（M2 接入）：在单笔 riskCheck 之前，对「预计成交后仓位」
+  //      做组合级检查，拦截超限决策（减险订单除外）。fail-closed。
+  const portfolioResult = account ? integratePortfolioRisk({
+    account,
+    decisions,
+    marks: (() => {
+      const m = {};
+      for (const symbol of RISK_ALLOWED_SYMBOLS) {
+        const closes = closesBySymbol[symbol];
+        if (closes && closes.length) m[symbol] = closes[closes.length - 1];
+      }
+      return m;
+    })(),
+    equityUsd: account.equity ?? account.cash,
+    equityPeakUsd: account.equityPeak ?? account.equity ?? account.cash,
+    dailyRealizedNetPnlUsd: account.realizedPnl ?? 0,
+    tradeCounts: { today: (account.trades || []).length, window: (account.trades || []).length },
+    priceAgesMs: (() => {
+      const a = {};
+      for (const symbol of RISK_ALLOWED_SYMBOLS) {
+        const t = lastOpenTimeBySymbol[symbol];
+        if (t != null) a[symbol] = Date.now() - t;
+      }
+      return a;
+    })(),
+    equitySnapshotAgeMs: 0,
+    activeStrategies: STRATEGY_VALIDATED
+      ? [{ strategyId: STRATEGY_ID, symbols: RISK_ALLOWED_SYMBOLS.slice() }] : [],
+    runtimeDir: RUNTIME_DIR,
+  }) : { approved: true, results: [] };
+
+  // 组合风控结果 → 逐决策批准表（decision -> 是否允许进入单笔风控/下单）
+  const portfolioDecisionApproved = new Map();
+  for (const pr of portfolioResult.results || []) {
+    portfolioDecisionApproved.set(`${pr.symbol}|${pr.action}|${pr.side}|${pr.quantity}`, pr.approved);
+  }
+  if (portfolioResult.approved === false || (portfolioResult.results || []).some((r) => !r.approved)) {
+    out.risk.push({
+      phase: "portfolio", approved: portfolioResult.approved,
+      code: portfolioResult.portfolio?.code || "PORTFOLIO_HOLD",
+      failed: portfolioResult.portfolio?.triggeredCodes || [],
+      locked: portfolioResult.locked || false,
+      projectedPositions: portfolioResult.projectedPositions || {},
+    });
+    appendRecord("risk", {
+      phase: "portfolio", approved: portfolioResult.approved,
+      code: portfolioResult.portfolio?.code || "PORTFOLIO_HOLD",
+      failed: portfolioResult.portfolio?.triggeredCodes || [],
+    });
+  }
+
   // 4. 风控闸（BINDING 权威）+ 下单
   for (const d of decisions) {
+    // 组合级风控裁决：非减险且组合级拒绝 → 不进入单笔风控/下单
+    const pKey = `${d.symbol}|${d.action}|${d.side}|${d.quantity}`;
+    const pApproved = portfolioDecisionApproved.has(pKey) ? portfolioDecisionApproved.get(pKey) : true;
+    if (!pApproved) {
+      out.risk.push({ symbol: d.symbol, action: d.action, code: "PORTFOLIO_HOLD", approved: false, reason: "组合级风控拒绝，阻止进入撮合" });
+      appendRecord("risk", { symbol: d.symbol, action: d.action, code: "PORTFOLIO_HOLD", reason: "组合级风控拒绝" });
+      continue;
+    }
+
     // 构造风控闸需要的 market context（mark_quality=verified，真实出网 klines）
     const closes = closesBySymbol[d.symbol];
     const lastPrice = closes && closes.length ? closes[closes.length - 1] : null;
