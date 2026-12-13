@@ -171,6 +171,7 @@ jobs:
             "apps/command_center_3d/server/ai/provider-verification-runner.mjs"
             "apps/command_center_3d/scripts/m7_supervisor_tests.mjs"
             "apps/command_center_3d/scripts/supervisor/daemon/daemon.test.mjs"
+            "apps/command_center_3d/scripts/supervisor/daemon/supervisor-ctl-runner.mjs"
           )
           for SUITE in "${MILESTONE_SUITES[@]}"; do
             test -f "$SUITE" || { echo "MILESTONE SUITE MISSING: $SUITE"; exit 1; }

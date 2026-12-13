@@ -31,7 +31,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const PROJECT_ROOT = path.resolve(__dirname, "..", "..", "..", ".."); // scripts/supervisor/daemon -> command_center_3d
+const PROJECT_ROOT = path.resolve(__dirname, "..", "..", ".."); // scripts/supervisor/daemon -> command_center_3d
 const SERVER_DIR = path.join(PROJECT_ROOT, "server");
 const RUNTIME_DIR = process.env.JCC_RUNTIME_DIR || path.join(SERVER_DIR, "runtime");
 const SUPERVISOR_DIR = process.env.JCC_SUPERVISOR_DIR || path.join(RUNTIME_DIR, "supervisor");
