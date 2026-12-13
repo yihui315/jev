@@ -168,6 +168,7 @@ jobs:
             "apps/command_center_3d/scripts/m3_research_factory_tests.mjs"
             "apps/command_center_3d/server/research/worker-resilience-runner.mjs"
             "apps/command_center_3d/server/research/champion-challenger-runner.mjs"
+            "apps/command_center_3d/server/research/research-scheduler-runner.mjs"
             "apps/command_center_3d/server/ai/provider-verification-runner.mjs"
             "apps/command_center_3d/scripts/m7_supervisor_tests.mjs"
             "apps/command_center_3d/scripts/supervisor/daemon/daemon.test.mjs"
