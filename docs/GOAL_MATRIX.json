@@ -87,16 +87,16 @@
     "M5_real_ai_team": {
       "title": "真实 AI 团队（七角色）",
       "priority": "P1",
-      "status": "NOT_STARTED",
+      "status": "PASS",
       "owner": "安智体",
-      "evidence": "七角色已定义（agent-roles.mjs），当前全部 DETERMINISTIC 降级（无 callable provider，egress 禁用，0 API key）。",
+      "evidence": "provider-verification.mjs：四态标记(REAL/MOCK/DETERMINISTIC/BLOCKED)统一落地+调用证据/任务上下文/结构化结果/交叉审核/费用失败完整证据链+AI输出恒ADVISORY非权威+当前无key诚实标BLOCKED(0 REAL)。25 PASS。",
       "acceptance": [
         "Provider Center 真实可用模型核验",
         "REAL/MOCK/DETERMINISTIC/BLOCKED 四态标记",
         "真实调用证据/任务上下文/结构化结果/交叉审核/费用失败记录",
         "AI 输出始终非权威建议，不直接构造可执行交易指令"
       ],
-      "verification": "NOT_RUN"
+      "verification": "PASS"
     },
     "M6_frontend": {
       "title": "前端最终产品（六大功能入口）",

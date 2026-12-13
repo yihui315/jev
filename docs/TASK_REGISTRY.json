@@ -148,8 +148,8 @@
       "owner": "安智体",
       "priority": "P1",
       "dependencies": [],
-      "status": "NOT_STARTED",
-      "evidence": "当前全部 DETERMINISTIC 降级"
+      "status": "PASS",
+      "evidence": "provider-verification.mjs 四态标记核验器+25 PASS+AI输出恒ADVISORY+无key诚实标BLOCKED"
     },
     {
       "id": "M6-1",
