@@ -39,13 +39,27 @@ function engineMigrationPath(file) {
     : resolve(ENGINE_MIGRATIONS, file);
 }
 
-// 注意：当前仅应用 0001-0003（与 EXPECTED_SCHEMA_VERSION=3 一致）。
-// 0004-0007 留待 M1 统一规划（应用后需同步提升 schema 版本号，否则 autopilot fail-closed）。
-const MIGRATIONS = [
-  engineMigrationPath("0001_paper_ledger.sql"),
-  engineMigrationPath("0002_server_paper_engine.sql"),
-  engineMigrationPath("0003_fixed_point.sql"),
+// 注意：迁移清单支持 0001-0007，但默认仅应用 0001-0003（与 EXPECTED_SCHEMA_VERSION=3
+// 一致，保持当前稳定状态）。0004-0007 留待对应里程碑（M3/M5/M8）受控切换：
+// 通过 JCC_APPLY_MIGRATIONS_UPTO=5|7 显式提升应用上限，并同步提升 schema 版本号。
+const ALL_MIGRATIONS = [
+  { dir: ENGINE_MIGRATIONS, file: "0001_paper_ledger.sql" },
+  { dir: ENGINE_MIGRATIONS, file: "0002_server_paper_engine.sql" },
+  { dir: ENGINE_MIGRATIONS, file: "0003_fixed_point.sql" },
+  { dir: ENGINE_MIGRATIONS, file: "0004_strategy_registry.sql" },
+  { dir: ENGINE_MIGRATIONS, file: "0005_equity_snapshots.sql" },
+  { dir: AI_MIGRATIONS, file: "0006_ai_decisions.sql" },
+  { dir: AI_MIGRATIONS, file: "0007_phase_b_authz.sql" },
 ];
+
+const APPLY_UPTO = (() => {
+  const v = Number(process.env.JCC_APPLY_MIGRATIONS_UPTO || 3);
+  return Number.isInteger(v) && v >= 1 && v <= 7 ? v : 3;
+})();
+
+const MIGRATIONS = ALL_MIGRATIONS.slice(0, APPLY_UPTO).map(({ dir, file }) =>
+  dir === ENGINE_MIGRATIONS ? engineMigrationPath(file) : resolve(dir, file)
+);
 
 function bindable(v) {
   if (typeof v === "bigint") return Number(v);   // D1 does not accept BigInt
