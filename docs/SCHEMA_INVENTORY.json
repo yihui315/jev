@@ -106,9 +106,19 @@
   },
 
   "governance_gaps": [
-    "迁移源分裂：d1_adapter.mjs 硬编码外部 worktree 迁移路径，且 MIGRATIONS 数组只含 0001-0003，漏掉 0004/0005",
-    "迁移 runner 未接入 server/ai/migrations 的 0006/0007",
-    "无一致性备份机制（当前直接依赖 WAL，未提供 checkpoint 后的一致性快照流程）",
-    "research 数据库未独立（研究结果暂无持久化落点）"
-  ]
+    "迁移源分裂：已修复（d1_adapter.mjs 收编到仓库内，支持 0001-0007 受控应用）",
+    "迁移 runner 已支持 0006/0007（AI_MIGRATIONS），但默认应用上限 3，0004-0007 留待对应里程碑受控切换",
+    "一致性备份机制：已交付（scripts/backup_ledger.mjs，VACUUM INTO）",
+    "research 数据库独立：架构决策已定（AD-4），实际建表属 M3"
+  ],
+
+  "m1_progress": {
+    "migration_inventory": { "status": "DONE", "evidence": "0001-0007 唯一清单已登记（本文件 migration_registry）" },
+    "check_constraint_verified": { "status": "DONE_FALSE_POSITIVE", "evidence": "0003 丢约束为误报，paper_orders CHECK 约束完整" },
+    "consistent_backup": { "status": "DONE", "evidence": "scripts/backup_ledger.mjs，VACUUM INTO + --verify 行数核对" },
+    "migration_runner_unified": { "status": "DONE", "evidence": "d1_adapter 支持 0001-0007，JCC_APPLY_MIGRATIONS_UPTO 控制上限，默认 3" },
+    "migration_rehearsal": { "status": "DONE", "evidence": "临时库 0001-0007 全应用，24 表 16 新表，0004 幂等" },
+    "apply_0004_0007_production": { "status": "DEFERRED", "evidence": "属受控切换，留待 M3/M5/M8 需要时，需同步提升 schema 版本号 + 授权" },
+    "research_db_independent": { "status": "DECIDED", "evidence": "AD-4 裁决，实际建表属 M3" }
+  }
 }
