@@ -138,8 +138,8 @@
       "dependencies": [
         "M3-1"
       ],
-      "status": "NOT_STARTED",
-      "evidence": ""
+      "status": "PASS",
+      "evidence": "champion-challenger.mjs 生命周期管理器+四条验收落地+30 PASS+CI 纳入"
     },
     {
       "id": "M5-1",

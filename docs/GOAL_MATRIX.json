@@ -73,16 +73,16 @@
     "M4_champion_challenger": {
       "title": "Champion-Challenger 策略完整生命周期",
       "priority": "P1",
-      "status": "NOT_STARTED",
+      "status": "PASS",
       "owner": "安智体",
-      "evidence": "G24/G25 已有研究流水线 + 硬门禁，但缺少完整生命周期（回测→参数稳定性→Walk-forward→OOS→成本压力→独立历史准入→隔离模拟验证）。",
+      "evidence": "champion-challenger.mjs：历史/模拟准入分离(candidate→backtest→oos→paper)+验证清单六要素+AI不自签(SIGNING_ROLES 白名单)+未验证不覆盖(championBeat 隔离模拟对比)。30 PASS 专项验证。",
       "acceptance": [
         "历史准入与长期模拟准入分离",
         "验证清单校验证据内容/签发权限/代码哈希/数据版本/指标/有效期",
         "AI 研究角色不得自行签发准入结论",
         "未验证策略不得覆盖运行策略"
       ],
-      "verification": "NOT_RUN"
+      "verification": "PASS"
     },
     "M5_real_ai_team": {
       "title": "真实 AI 团队（七角色）",
