@@ -160,8 +160,8 @@
       "dependencies": [
         "M2-2"
       ],
-      "status": "NOT_STARTED",
-      "evidence": ""
+      "status": "PASS",
+      "evidence": "六大入口已交付(navigation.ts 6 view + 6 页面组件 1206行)+真实数据接入(useJevQuery 服务端API)+NO_DATA诚实标注+前端build成功+navigation测试22 PASS"
     },
     {
       "id": "M7-1",

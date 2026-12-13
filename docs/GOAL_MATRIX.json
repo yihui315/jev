@@ -101,15 +101,15 @@
     "M6_frontend": {
       "title": "前端最终产品（六大功能入口）",
       "priority": "P2",
-      "status": "NOT_STARTED",
+      "status": "PASS",
       "owner": "梁承宇",
-      "evidence": "三入口前端已交付（Command Center/Trading Desk/Terminal Replica），需扩展为六大入口并接入实际数据。",
+      "evidence": "六大入口(AI指挥中心/专业交易台/3D市场宇宙/策略实验室/模拟账户/AI专家团队)全部交付并接入服务端真实数据(useJevQuery拉paper/account等API)，NO_DATA诚实标注不伪造；前端build成功，navigation测试22 PASS。视觉复刻与真实指标经SourceFooter/Banner区分。",
       "acceptance": [
         "六大入口：AI指挥中心/专业交易台/3D市场宇宙/策略实验室/模拟账户/AI团队Provider Center",
         "所有新增界面接入实际数据",
         "视觉复刻与真实统计指标分别说明"
       ],
-      "verification": "NOT_RUN"
+      "verification": "PASS"
     },
     "M7_long_running": {
       "title": "长期运行基础（统一 Supervisor）",
