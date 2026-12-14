@@ -1,0 +1,131 @@
+{
+  "releaseCandidate": "wtip-v1.2.0-rc",
+  "generatedAt": "2026-12-13T22:42:13.912Z",
+  "version": "1.2.0",
+  "gitHead": null,
+  "engineHash": {
+    "migrations": [
+      {
+        "tag": "engine",
+        "file": "0001_paper_ledger.sql",
+        "sha256": "fd3cb44eb57fb0ec33a7d204ae1ec9c349dffc46c5b99c52f9f65836f40717c3",
+        "bytes": 675
+      },
+      {
+        "tag": "engine",
+        "file": "0002_server_paper_engine.sql",
+        "sha256": "3345004e15de6702345f9b7efeb88516537bb6acfd57feb14f0ae5bff705ff00",
+        "bytes": 2919
+      },
+      {
+        "tag": "engine",
+        "file": "0003_fixed_point.sql",
+        "sha256": "c40252792a08f14d6b06d826f3f7da8ee4d5831a347378057ba1d5a9165fbaff",
+        "bytes": 4280
+      },
+      {
+        "tag": "engine",
+        "file": "0004_strategy_registry.sql",
+        "sha256": "3ecf22f05cf94a155a3f6727ee3bebc961eeab06f2a82088b650b97128382e4a",
+        "bytes": 5399
+      },
+      {
+        "tag": "engine",
+        "file": "0005_equity_snapshots.sql",
+        "sha256": "7d3f5f48b9e9c7c06817e5b329865388df48eec394ae1be2e4a95c816c95bbaa",
+        "bytes": 3476
+      },
+      {
+        "tag": "ai",
+        "file": "0006_ai_decisions.sql",
+        "sha256": "d9d20b782b504f6d95ab99938ea2d157184c35eaba04e53add472acade4eff69",
+        "bytes": 4641
+      },
+      {
+        "tag": "ai",
+        "file": "0007_phase_b_authz.sql",
+        "sha256": "45d2f30de5c8b65c6b4568d04213ad10d1c797a3d3371cd011343603a0069473",
+        "bytes": 1726
+      }
+    ],
+    "sourceHashes": [
+      {
+        "file": "server\\trading_api.mjs",
+        "sha256": "a8752f8d54b4c4d27498236e8add59944977967c6da9945b6efc17ce5190395e"
+      },
+      {
+        "file": "server\\autopilot.mjs",
+        "sha256": "52d4f469d1b9a9e84eb3c58e9085e19d1fdd82286cff082dd4e5a7837853d05f"
+      }
+    ],
+    "aggregate": "f9ddc5563a5290567643907ab83c1927bcadaa0fb236bf6b6e0dd3ec3c9585bc",
+    "migrationCount": 7
+  },
+  "dependencyAudit": {
+    "conclusion": "生产运行时（server/engine/supervisor）零第三方 npm 依赖，全部 node: 内置模块",
+    "vulnerabilities": [
+      {
+        "pkg": "tinypool",
+        "severity": "critical",
+        "reachability": "devDependency (vitest)，仅测试运行时，生产不可达"
+      },
+      {
+        "pkg": "vitest",
+        "severity": "critical",
+        "reachability": "devDependency，仅测试运行时，生产不可达"
+      },
+      {
+        "pkg": "vite",
+        "severity": "high",
+        "reachability": "devDependency，仅构建/开发，生产不可达"
+      },
+      {
+        "pkg": "postcss",
+        "severity": "high",
+        "reachability": "devDependency，仅构建期 CSS 处理，生产不可达"
+      }
+    ],
+    "remediation": "升级 vitest>=3.2.6 / vite 最新 / postcss>=8.5.23（不阻塞发布，生产不可达）"
+  },
+  "databaseBackup": {
+    "backups": [
+      {
+        "file": "trading_desk_backup_2026-12-13T10-55-00-121Z.sqlite",
+        "size": 2342912,
+        "mtime": "2026-12-13T10:55:00.319Z",
+        "nonEmpty": true
+      },
+      {
+        "file": "trading_desk_backup_2026-12-13T11-08-16-228Z.sqlite",
+        "size": 2342912,
+        "mtime": "2026-12-13T11:08:16.425Z",
+        "nonEmpty": true
+      },
+      {
+        "file": "trading_desk_backup_2026-12-13T22-37-29-773Z.sqlite",
+        "size": 2342912,
+        "mtime": "2026-12-13T22:37:29.958Z",
+        "nonEmpty": true
+      }
+    ],
+    "verification": "PASS"
+  },
+  "gitBundle": {
+    "bundles": [
+      {
+        "file": "wtip-v1.0-rc1.bundle",
+        "size": 17061989,
+        "mtime": "2026-12-10T22:47:11.148Z",
+        "nonEmpty": true
+      }
+    ],
+    "verification": "PASS"
+  },
+  "credentialMinPrivilege": {
+    "verification": "PASS",
+    "findings": [],
+    "note": "未检测到硬编码密钥（凭据经环境变量/请求体注入）"
+  },
+  "ciStatus": "PENDING_CI_RUN（本地候选，需推送后 CI 全绿确认）",
+  "productionDeployment": "NOT_AUTHORIZED（正式生产部署单独等待授权）"
+}

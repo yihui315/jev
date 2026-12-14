@@ -1,1 +1,2 @@
 {"day":"2026-12-12","line":"SYSTEM_VALIDATION","collectedAt":"2026-12-13T22:41:13.639Z","uptimeMs":90187209,"tickCount":29,"paperFillCount":0,"riskApprovedCount":0,"equityUsd":10000,"restartCount":0,"source":"G29 首日快照迁移"}
+{"day":"2026-12-14","line":"SYSTEM_VALIDATION","collectedAt":"2026-12-14T22:39:14.313Z","uptimeMs":350069,"tickCount":52,"paperFillCount":0,"riskApprovedCount":0,"equityUsd":10000,"restartCount":0,"source":"P0 恢复运行（supervisor detached 常驻 + 四服务健康）"}

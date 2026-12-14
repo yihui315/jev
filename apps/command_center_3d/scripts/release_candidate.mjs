@@ -107,22 +107,48 @@ function databaseBackupCheck() {
 }
 
 // Git Bundle 恢复验证
+// 执行令 M9 硬约束：不能仅检查 bundle 文件存在就宣布恢复通过。
+// 必须 (1) bundle 非空 (2) git bundle verify 通过 (3) 包含当前 HEAD。
 function gitBundleCheck() {
   const bundleCandidates = [
     path.join(PROJECT_ROOT, "docs", "terminal-replica", "release"),
   ];
-  const result = { bundles: [], verification: "PASS" };
+  const result = { bundles: [], verification: "PASS", headContained: false };
   let found = false;
+  const currentHead = readGitHead();
   for (const dir of bundleCandidates) {
     if (!fs.existsSync(dir)) continue;
     for (const f of fs.readdirSync(dir).filter((f) => f.endsWith(".bundle"))) {
-      const st = fs.statSync(path.join(dir, f));
-      result.bundles.push({ file: f, size: st.size, mtime: st.mtime.toISOString(), nonEmpty: st.size > 0 });
+      const full = path.join(dir, f);
+      const st = fs.statSync(full);
+      const entry = { file: f, size: st.size, mtime: st.mtime.toISOString(), nonEmpty: st.size > 0 };
+      // (2) git bundle verify：bundle 结构有效
+      entry.verifyOk = false;
+      entry.verifyError = null;
+      try {
+        execSync(`git bundle verify "${full}"`, { cwd: PROJECT_ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+        entry.verifyOk = true;
+      } catch (e) {
+        entry.verifyError = String(e.stderr || e.message).slice(0, 200);
+      }
+      // (3) 是否包含当前 HEAD
+      entry.containsHead = false;
+      if (currentHead && entry.verifyOk) {
+        try {
+          const heads = execSync(`git bundle list-heads "${full}"`, { cwd: PROJECT_ROOT, encoding: "utf8" });
+          entry.containsHead = heads.includes(currentHead);
+          if (entry.containsHead) result.headContained = true;
+        } catch {}
+      }
+      result.bundles.push(entry);
       found = true;
     }
   }
   if (!found) result.verification = "NO_BUNDLE";
-  else result.verification = result.bundles.every((b) => b.nonEmpty) ? "PASS" : "FAIL_EMPTY_BUNDLE";
+  else if (!result.bundles.every((b) => b.nonEmpty)) result.verification = "FAIL_EMPTY_BUNDLE";
+  else if (!result.bundles.every((b) => b.verifyOk)) result.verification = "FAIL_BUNDLE_VERIFY";
+  else if (!result.headContained) result.verification = "FAIL_HEAD_NOT_IN_BUNDLE";
+  else result.verification = "PASS";
   return result;
 }
 
