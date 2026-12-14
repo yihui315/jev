@@ -114,13 +114,13 @@ function recordStop(reason = "operator", uptimeFile = UPTIME_FILE) {
   return u;
 }
 
-function uptimeSummary(uptimeFile = UPTIME_FILE) {
+function uptimeSummary(uptimeFile = UPTIME_FILE, stateFile = STATE_FILE) {
   const u = loadUptime(uptimeFile);
   const now = nowMs();
   // 当前是否在线（有 lastStartedAtMs 且进程存在）
   let running = false;
   let currentSessionMs = 0;
-  const state = loadRunStateSafe();
+  const state = loadRunStateSafe(stateFile);
   if (state && state.pid && isPidAlive(state.pid)) {
     running = true;
     if (u.lastStartedAtMs) currentSessionMs = now - u.lastStartedAtMs;
@@ -186,8 +186,9 @@ function actionStart(stateFile = STATE_FILE) {
     cwd: SERVER_DIR,
     env: process.env,
     stdio: "ignore",
-    detached: false,
+    detached: true,   // 独立进程组，父进程（supervisor-ctl）退出后 daemon 继续常驻
   });
+  child.unref();      // 让父进程可正常退出，不等待 daemon 子进程
   child.on("error", (e) => {
     // 后台错误记录到日志
     try {
@@ -196,6 +197,8 @@ function actionStart(stateFile = STATE_FILE) {
     } catch {}
   });
   recordStart();
+  // daemon 在自身 main() 内会把 run-state.json 的 pid 更新为 daemon 真实 pid；
+  // 这里返回的 child.pid 是 spawn 时的临时值，仅作启动回执。
   return { ok: true, pid: child.pid, action: "start" };
 }
 

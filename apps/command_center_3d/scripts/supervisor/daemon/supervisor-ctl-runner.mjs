@@ -48,9 +48,10 @@ console.log("\n[1] 磁盘空间监控（checkDiskSpace，注入临时目录）")
 
 console.log("\n[2] 在线时间统计（诚实累计）");
 {
-  // 注入临时 uptimeFile，避免污染真实 runtime
+  // 注入临时 uptimeFile + 临时 stateFile，避免污染真实 runtime（daemon 真实运行时会 running=true）
   const upFile = path.join(tmp, "uptime.json");
-  const u0 = ctl.uptimeSummary(upFile);
+  const sfFile = path.join(tmp, "run-state.json"); // 不存在的 stateFile → loadRunStateSafe 返回 null → running=false
+  const u0 = ctl.uptimeSummary(upFile, sfFile);
   check("初始 running=false 且 0 在线", u0.running === false && u0.totalOnlineMs === 0);
 
   const s1 = ctl.recordStart(upFile);

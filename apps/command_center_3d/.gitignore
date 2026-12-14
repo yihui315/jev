@@ -15,3 +15,6 @@ playwright-report
 
 # WTIP V1.0-RC1 local recoverable git bundle (large binary, kept local only)
 docs/terminal-replica/release/*.bundle
+
+# Vitest unit test report (runtime artifact, not source)
+vitest-unit.json
