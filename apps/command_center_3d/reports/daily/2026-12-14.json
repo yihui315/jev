@@ -1,0 +1,571 @@
+{
+  "reportType": "daily_ops",
+  "targetDay": "2026-12-14",
+  "generatedAt": "2026-12-15T02:53:54.136Z",
+  "generatedAtBeijing": "2026-12-15T10:53:54.136Z",
+  "runtime": {
+    "uptimeMs": "UNAVAILABLE",
+    "availability": "UNAVAILABLE",
+    "supervisorOnlineMs": 19858,
+    "heartbeatSeq": 68,
+    "lastBeatMs": 1797303178745
+  },
+  "services": {
+    "allHealthy": true,
+    "services": [
+      {
+        "name": "frontend_4781",
+        "healthy": true,
+        "reason": "OK"
+      },
+      {
+        "name": "trading_api_4791",
+        "healthy": true,
+        "reason": "OK"
+      },
+      {
+        "name": "event_bridge_4792",
+        "healthy": true,
+        "reason": "OK"
+      },
+      {
+        "name": "autopilot_4793",
+        "healthy": true,
+        "reason": "OK"
+      }
+    ],
+    "supervisorHeartbeatSeq": 68,
+    "disk": [
+      {
+        "dir": "D:\\数据分析\\jev_quantproof\\apps\\command_center_3d\\server\\runtime",
+        "mounted": true,
+        "freeBytes": 1667351199744,
+        "totalBytes": 4000768323584,
+        "freeRatio": 0.4167577487342082,
+        "low": false
+      },
+      {
+        "dir": "D:\\数据分析\\jev_quantproof\\apps\\command_center_3d\\server\\runtime\\logs",
+        "mounted": true,
+        "freeBytes": 1667351199744,
+        "totalBytes": 4000768323584,
+        "freeRatio": 0.4167577487342082,
+        "low": false
+      },
+      {
+        "dir": "D:\\数据分析\\jev_quantproof\\apps\\command_center_3d\\server\\runtime\\supervisor",
+        "mounted": true,
+        "freeBytes": 1667351199744,
+        "totalBytes": 4000768323584,
+        "freeRatio": 0.4167577487342082,
+        "low": false
+      }
+    ],
+    "researchScheduler": {
+      "running": "UNAVAILABLE",
+      "lastActive": "2026-12-15T02:49:18.681Z"
+    }
+  },
+  "incidents": {
+    "restarts": "UNAVAILABLE",
+    "downtimes": "UNAVAILABLE",
+    "note": "重启/停机事件需 supervisor uptime.json 或账本 error 记录（见 runtime.metrics['11_restartCount']）"
+  },
+  "market": {
+    "datasets": [
+      {
+        "symbol": "ETHUSDT",
+        "interval": "1h",
+        "dataVersion": "2026-12-15",
+        "barsCount": 500,
+        "windowFrom": null,
+        "windowTo": null,
+        "isReal": true,
+        "quality": {
+          "ok": true,
+          "checks": [
+            {
+              "name": "sample-size",
+              "ok": true,
+              "detail": "500 bars (min 100)"
+            },
+            {
+              "name": "finite-positive-prices",
+              "ok": true,
+              "detail": "0 bad bars"
+            },
+            {
+              "name": "high-low-consistency",
+              "ok": true,
+              "detail": "0 inconsistent bars"
+            },
+            {
+              "name": "temporal-continuity",
+              "ok": true,
+              "detail": "0 gaps (0.0%)"
+            },
+            {
+              "name": "no-extreme-jumps",
+              "ok": true,
+              "detail": "0 extreme jumps (z>8)"
+            }
+          ],
+          "gaps": 0,
+          "bars": 500
+        }
+      },
+      {
+        "symbol": "BTCUSDT",
+        "interval": "1h",
+        "dataVersion": "2026-12-15",
+        "barsCount": 500,
+        "windowFrom": null,
+        "windowTo": null,
+        "isReal": true,
+        "quality": {
+          "ok": true,
+          "checks": [
+            {
+              "name": "sample-size",
+              "ok": true,
+              "detail": "500 bars (min 100)"
+            },
+            {
+              "name": "finite-positive-prices",
+              "ok": true,
+              "detail": "0 bad bars"
+            },
+            {
+              "name": "high-low-consistency",
+              "ok": true,
+              "detail": "0 inconsistent bars"
+            },
+            {
+              "name": "temporal-continuity",
+              "ok": true,
+              "detail": "0 gaps (0.0%)"
+            },
+            {
+              "name": "no-extreme-jumps",
+              "ok": true,
+              "detail": "0 extreme jumps (z>8)"
+            }
+          ],
+          "gaps": 0,
+          "bars": 500
+        }
+      },
+      {
+        "symbol": "ETHUSDT",
+        "interval": "1h",
+        "dataVersion": "2026-12-14",
+        "barsCount": 500,
+        "windowFrom": null,
+        "windowTo": null,
+        "isReal": true,
+        "quality": {
+          "ok": true,
+          "checks": [
+            {
+              "name": "sample-size",
+              "ok": true,
+              "detail": "500 bars (min 100)"
+            },
+            {
+              "name": "finite-positive-prices",
+              "ok": true,
+              "detail": "0 bad bars"
+            },
+            {
+              "name": "high-low-consistency",
+              "ok": true,
+              "detail": "0 inconsistent bars"
+            },
+            {
+              "name": "temporal-continuity",
+              "ok": true,
+              "detail": "0 gaps (0.0%)"
+            },
+            {
+              "name": "no-extreme-jumps",
+              "ok": true,
+              "detail": "0 extreme jumps (z>8)"
+            }
+          ],
+          "gaps": 0,
+          "bars": 500
+        }
+      },
+      {
+        "symbol": "BTCUSDT",
+        "interval": "1h",
+        "dataVersion": "2026-12-14",
+        "barsCount": 500,
+        "windowFrom": null,
+        "windowTo": null,
+        "isReal": true,
+        "quality": {
+          "ok": true,
+          "checks": [
+            {
+              "name": "sample-size",
+              "ok": true,
+              "detail": "500 bars (min 100)"
+            },
+            {
+              "name": "finite-positive-prices",
+              "ok": true,
+              "detail": "0 bad bars"
+            },
+            {
+              "name": "high-low-consistency",
+              "ok": true,
+              "detail": "0 inconsistent bars"
+            },
+            {
+              "name": "temporal-continuity",
+              "ok": true,
+              "detail": "0 gaps (0.0%)"
+            },
+            {
+              "name": "no-extreme-jumps",
+              "ok": true,
+              "detail": "0 extreme jumps (z>8)"
+            }
+          ],
+          "gaps": 0,
+          "bars": 500
+        }
+      },
+      {
+        "symbol": "BTCUSDT",
+        "interval": "1h",
+        "dataVersion": "2026-12-13",
+        "barsCount": 300,
+        "windowFrom": null,
+        "windowTo": null,
+        "isReal": true,
+        "quality": {
+          "ok": true,
+          "checks": [
+            {
+              "name": "sample-size",
+              "ok": true,
+              "detail": "300 bars (min 100)"
+            },
+            {
+              "name": "finite-positive-prices",
+              "ok": true,
+              "detail": "0 bad bars"
+            },
+            {
+              "name": "high-low-consistency",
+              "ok": true,
+              "detail": "0 inconsistent bars"
+            },
+            {
+              "name": "temporal-continuity",
+              "ok": true,
+              "detail": "0 gaps (0.0%)"
+            },
+            {
+              "name": "no-extreme-jumps",
+              "ok": true,
+              "detail": "0 extreme jumps (z>8)"
+            }
+          ],
+          "gaps": 0,
+          "bars": 300
+        }
+      }
+    ],
+    "datasetCount": 5
+  },
+  "research": {
+    "tasks": {
+      "queued": 0,
+      "done": 25,
+      "failed": 0,
+      "running": 0,
+      "total": 25
+    },
+    "strategies": [
+      {
+        "id": "trend-sma",
+        "version": "v1",
+        "name": "趋势跟踪（SMA 金叉死叉）",
+        "family": "signal",
+        "lifecycle": "candidate",
+        "frozen": false
+      },
+      {
+        "id": "mean-reversion",
+        "version": "v1",
+        "name": "均值回归（z-score）",
+        "family": "signal",
+        "lifecycle": "candidate",
+        "frozen": false
+      },
+      {
+        "id": "volatility-breakout",
+        "version": "v1",
+        "name": "波动率突破（Donchian）",
+        "family": "signal",
+        "lifecycle": "candidate",
+        "frozen": false
+      },
+      {
+        "id": "relative-strength",
+        "version": "v1",
+        "name": "跨资产相对强弱",
+        "family": "signal",
+        "lifecycle": "candidate",
+        "frozen": false
+      },
+      {
+        "id": "regime-switch",
+        "version": "v1",
+        "name": "市场状态切换",
+        "family": "signal",
+        "lifecycle": "candidate",
+        "frozen": false
+      }
+    ],
+    "backtests": [],
+    "oos": [],
+    "strategyResults": [
+      {
+        "strategy_id": "regime-switch",
+        "oos_passed": 0,
+        "overfit": 0,
+        "rating_json": "{\"score\":0.25,\"dims\":{\"oos_consistency\":0,\"return_quality\":0,\"risk_quality\":1,\"stability\":0},\"passed\":false,\"grade\":\"NOT_PASSED\",\"note\":\"未通过研究评级（保持 HOLD，继续研究，不降低门槛）\"}"
+      },
+      {
+        "strategy_id": "relative-strength",
+        "oos_passed": 0,
+        "overfit": 0,
+        "rating_json": "{\"score\":0.25,\"dims\":{\"oos_consistency\":0,\"return_quality\":0,\"risk_quality\":1,\"stability\":0},\"passed\":false,\"grade\":\"NOT_PASSED\",\"note\":\"未通过研究评级（保持 HOLD，继续研究，不降低门槛）\"}"
+      },
+      {
+        "strategy_id": "volatility-breakout",
+        "oos_passed": 0,
+        "overfit": 0,
+        "rating_json": "{\"score\":0.25,\"dims\":{\"oos_consistency\":0,\"return_quality\":0,\"risk_quality\":1,\"stability\":0},\"passed\":false,\"grade\":\"NOT_PASSED\",\"note\":\"未通过研究评级（保持 HOLD，继续研究，不降低门槛）\"}"
+      },
+      {
+        "strategy_id": "mean-reversion",
+        "oos_passed": 0,
+        "overfit": 0,
+        "rating_json": "{\"score\":0.25,\"dims\":{\"oos_consistency\":0,\"return_quality\":0,\"risk_quality\":1,\"stability\":0},\"passed\":false,\"grade\":\"NOT_PASSED\",\"note\":\"未通过研究评级（保持 HOLD，继续研究，不降低门槛）\"}"
+      },
+      {
+        "strategy_id": "trend-sma",
+        "oos_passed": 0,
+        "overfit": 0,
+        "rating_json": "{\"score\":0.25,\"dims\":{\"oos_consistency\":0,\"return_quality\":0,\"risk_quality\":1,\"stability\":0},\"passed\":false,\"grade\":\"NOT_PASSED\",\"note\":\"未通过研究评级（保持 HOLD，继续研究，不降低门槛）\"}"
+      },
+      {
+        "strategy_id": "regime-switch",
+        "oos_passed": 0,
+        "overfit": 0,
+        "rating_json": "{\"score\":0.25,\"dims\":{\"oos_consistency\":0,\"return_quality\":0,\"risk_quality\":1,\"stability\":0},\"passed\":false,\"grade\":\"NOT_PASSED\",\"note\":\"未通过研究评级（保持 HOLD，继续研究，不降低门槛）\"}"
+      },
+      {
+        "strategy_id": "relative-strength",
+        "oos_passed": 0,
+        "overfit": 0,
+        "rating_json": "{\"score\":0.25,\"dims\":{\"oos_consistency\":0,\"return_quality\":0,\"risk_quality\":1,\"stability\":0},\"passed\":false,\"grade\":\"NOT_PASSED\",\"note\":\"未通过研究评级（保持 HOLD，继续研究，不降低门槛）\"}"
+      },
+      {
+        "strategy_id": "volatility-breakout",
+        "oos_passed": 0,
+        "overfit": 0,
+        "rating_json": "{\"score\":0.25,\"dims\":{\"oos_consistency\":0,\"return_quality\":0,\"risk_quality\":1,\"stability\":0},\"passed\":false,\"grade\":\"NOT_PASSED\",\"note\":\"未通过研究评级（保持 HOLD，继续研究，不降低门槛）\"}"
+      },
+      {
+        "strategy_id": "mean-reversion",
+        "oos_passed": 0,
+        "overfit": 0,
+        "rating_json": "{\"score\":0.25,\"dims\":{\"oos_consistency\":0,\"return_quality\":0,\"risk_quality\":1,\"stability\":0},\"passed\":false,\"grade\":\"NOT_PASSED\",\"note\":\"未通过研究评级（保持 HOLD，继续研究，不降低门槛）\"}"
+      },
+      {
+        "strategy_id": "trend-sma",
+        "oos_passed": 0,
+        "overfit": 0,
+        "rating_json": "{\"score\":0.25,\"dims\":{\"oos_consistency\":0,\"return_quality\":0,\"risk_quality\":1,\"stability\":0},\"passed\":false,\"grade\":\"NOT_PASSED\",\"note\":\"未通过研究评级（保持 HOLD，继续研究，不降低门槛）\"}"
+      },
+      {
+        "strategy_id": "regime-switch",
+        "oos_passed": 0,
+        "overfit": 0,
+        "rating_json": "{\"score\":0.25,\"dims\":{\"oos_consistency\":0,\"return_quality\":0,\"risk_quality\":1,\"stability\":0},\"passed\":false,\"grade\":\"NOT_PASSED\",\"note\":\"未通过研究评级（保持 HOLD，继续研究，不降低门槛）\"}"
+      },
+      {
+        "strategy_id": "relative-strength",
+        "oos_passed": 0,
+        "overfit": 0,
+        "rating_json": "{\"score\":0.25,\"dims\":{\"oos_consistency\":0,\"return_quality\":0,\"risk_quality\":1,\"stability\":0},\"passed\":false,\"grade\":\"NOT_PASSED\",\"note\":\"未通过研究评级（保持 HOLD，继续研究，不降低门槛）\"}"
+      },
+      {
+        "strategy_id": "volatility-breakout",
+        "oos_passed": 0,
+        "overfit": 0,
+        "rating_json": "{\"score\":0.25,\"dims\":{\"oos_consistency\":0,\"return_quality\":0,\"risk_quality\":1,\"stability\":0},\"passed\":false,\"grade\":\"NOT_PASSED\",\"note\":\"未通过研究评级（保持 HOLD，继续研究，不降低门槛）\"}"
+      },
+      {
+        "strategy_id": "mean-reversion",
+        "oos_passed": 0,
+        "overfit": 0,
+        "rating_json": "{\"score\":0.25,\"dims\":{\"oos_consistency\":0,\"return_quality\":0,\"risk_quality\":1,\"stability\":0},\"passed\":false,\"grade\":\"NOT_PASSED\",\"note\":\"未通过研究评级（保持 HOLD，继续研究，不降低门槛）\"}"
+      },
+      {
+        "strategy_id": "trend-sma",
+        "oos_passed": 0,
+        "overfit": 0,
+        "rating_json": "{\"score\":0.25,\"dims\":{\"oos_consistency\":0,\"return_quality\":0,\"risk_quality\":1,\"stability\":0},\"passed\":false,\"grade\":\"NOT_PASSED\",\"note\":\"未通过研究评级（保持 HOLD，继续研究，不降低门槛）\"}"
+      },
+      {
+        "strategy_id": "regime-switch",
+        "oos_passed": 0,
+        "overfit": 0,
+        "rating_json": "{\"score\":0.25,\"dims\":{\"oos_consistency\":0,\"return_quality\":0,\"risk_quality\":1,\"stability\":0},\"passed\":false,\"grade\":\"NOT_PASSED\",\"note\":\"未通过研究评级（保持 HOLD，继续研究，不降低门槛）\"}"
+      },
+      {
+        "strategy_id": "relative-strength",
+        "oos_passed": 0,
+        "overfit": 0,
+        "rating_json": "{\"score\":0.25,\"dims\":{\"oos_consistency\":0,\"return_quality\":0,\"risk_quality\":1,\"stability\":0},\"passed\":false,\"grade\":\"NOT_PASSED\",\"note\":\"未通过研究评级（保持 HOLD，继续研究，不降低门槛）\"}"
+      },
+      {
+        "strategy_id": "volatility-breakout",
+        "oos_passed": 0,
+        "overfit": 0,
+        "rating_json": "{\"score\":0.25,\"dims\":{\"oos_consistency\":0,\"return_quality\":0,\"risk_quality\":1,\"stability\":0},\"passed\":false,\"grade\":\"NOT_PASSED\",\"note\":\"未通过研究评级（保持 HOLD，继续研究，不降低门槛）\"}"
+      },
+      {
+        "strategy_id": "mean-reversion",
+        "oos_passed": 0,
+        "overfit": 0,
+        "rating_json": "{\"score\":0.25,\"dims\":{\"oos_consistency\":0,\"return_quality\":0,\"risk_quality\":1,\"stability\":0},\"passed\":false,\"grade\":\"NOT_PASSED\",\"note\":\"未通过研究评级（保持 HOLD，继续研究，不降低门槛）\"}"
+      },
+      {
+        "strategy_id": "trend-sma",
+        "oos_passed": 0,
+        "overfit": 0,
+        "rating_json": "{\"score\":0.25,\"dims\":{\"oos_consistency\":0,\"return_quality\":0,\"risk_quality\":1,\"stability\":0},\"passed\":false,\"grade\":\"NOT_PASSED\",\"note\":\"未通过研究评级（保持 HOLD，继续研究，不降低门槛）\"}"
+      },
+      {
+        "strategy_id": "regime-switch",
+        "oos_passed": 0,
+        "overfit": 0,
+        "rating_json": "{\"score\":0.25,\"dims\":{\"oos_consistency\":0,\"return_quality\":0,\"risk_quality\":1,\"stability\":0},\"passed\":false,\"grade\":\"NOT_PASSED\",\"note\":\"未通过研究评级（保持 HOLD，继续研究，不降低门槛）\"}"
+      },
+      {
+        "strategy_id": "relative-strength",
+        "oos_passed": 0,
+        "overfit": 0,
+        "rating_json": "{\"score\":0.25,\"dims\":{\"oos_consistency\":0,\"return_quality\":0,\"risk_quality\":1,\"stability\":0},\"passed\":false,\"grade\":\"NOT_PASSED\",\"note\":\"未通过研究评级（保持 HOLD，继续研究，不降低门槛）\"}"
+      },
+      {
+        "strategy_id": "volatility-breakout",
+        "oos_passed": 0,
+        "overfit": 0,
+        "rating_json": "{\"score\":0.25,\"dims\":{\"oos_consistency\":0,\"return_quality\":0,\"risk_quality\":1,\"stability\":0},\"passed\":false,\"grade\":\"NOT_PASSED\",\"note\":\"未通过研究评级（保持 HOLD，继续研究，不降低门槛）\"}"
+      },
+      {
+        "strategy_id": "mean-reversion",
+        "oos_passed": 0,
+        "overfit": 0,
+        "rating_json": "{\"score\":0.25,\"dims\":{\"oos_consistency\":0,\"return_quality\":0,\"risk_quality\":1,\"stability\":0},\"passed\":false,\"grade\":\"NOT_PASSED\",\"note\":\"未通过研究评级（保持 HOLD，继续研究，不降低门槛）\"}"
+      },
+      {
+        "strategy_id": "trend-sma",
+        "oos_passed": 0,
+        "overfit": 0,
+        "rating_json": "{\"score\":0.25,\"dims\":{\"oos_consistency\":0,\"return_quality\":0,\"risk_quality\":1,\"stability\":0},\"passed\":false,\"grade\":\"NOT_PASSED\",\"note\":\"未通过研究评级（保持 HOLD，继续研究，不降低门槛）\"}"
+      }
+    ],
+    "strategySummary": {
+      "qualified": 0,
+      "notPassed": 5,
+      "total": 5,
+      "detail": [
+        {
+          "strategyId": "regime-switch",
+          "oosPassed": false,
+          "overfit": false
+        },
+        {
+          "strategyId": "relative-strength",
+          "oosPassed": false,
+          "overfit": false
+        },
+        {
+          "strategyId": "volatility-breakout",
+          "oosPassed": false,
+          "overfit": false
+        },
+        {
+          "strategyId": "mean-reversion",
+          "oosPassed": false,
+          "overfit": false
+        },
+        {
+          "strategyId": "trend-sma",
+          "oosPassed": false,
+          "overfit": false
+        }
+      ]
+    },
+    "lifecycleEvents": []
+  },
+  "trading": {
+    "buy": 0,
+    "sell": 0,
+    "hold": 40,
+    "fills": 45,
+    "equityUsd": 10000,
+    "realizedPnlUsd": 0,
+    "feesUsd": 2.121402,
+    "maxDrawdownPct": 0
+  },
+  "ai": {
+    "realCalls": 0,
+    "tokens": "UNAVAILABLE",
+    "costUsd": "UNAVAILABLE",
+    "budgetLimitUsd": "UNAVAILABLE",
+    "note": "未授权真实 AI 调用，保持 DETERMINISTIC 降级。真实调用证据：research_budget.spent_usd"
+  },
+  "quantproof": {
+    "orders": "UNAVAILABLE",
+    "customers": "UNAVAILABLE",
+    "revenueUsd": "UNAVAILABLE",
+    "costUsd": "UNAVAILABLE",
+    "note": "未授权开通收费，无真实收入。订单状态见 quantproof.sqlite3（如存在）"
+  },
+  "git": {
+    "head": "602918386c675fecee3ebdb56beddf7dd8972946",
+    "branch": "feat/jev-terminal-video-replica",
+    "ci": "UNAVAILABLE",
+    "note": "CI 状态需 GitHub Actions 独立核验，本地脚本不伪造"
+  },
+  "validation": {
+    "SYSTEM_VALIDATION": {
+      "status": "IN_PROGRESS",
+      "distinctDays": 2,
+      "requiredDays": 30
+    },
+    "STRATEGY_VALIDATION": {
+      "status": "NOT_STARTED",
+      "distinctDays": 0,
+      "totalDays": 0,
+      "holdDays": 0,
+      "note": "无合格策略，持续 HOLD/研究/数据采集（HOLD 不计入策略盈利证据）"
+    },
+    "profitProof": "INSUFFICIENT"
+  },
+  "admission": {
+    "liveTrading": "NO-GO",
+    "note": "无合格策略 + 无真实盈利证据，NO-GO 维持，未见新证据"
+  }
+}

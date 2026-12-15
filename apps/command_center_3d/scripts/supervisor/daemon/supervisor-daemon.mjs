@@ -225,6 +225,15 @@ async function main() {
     } catch (e) {
       logLine("error", "cycle crashed", { error: e.message });
     }
+    // 每日报告调度（T2）：北京 08:00 生成前一日报告。幂等，失败不阻断健康检查。
+    try {
+      const { maybeRunDailyReport } = await import("../../daily_report_scheduler.mjs");
+      const r = await maybeRunDailyReport();
+      if (r.generated) logLine("info", "daily report generated", { targetDay: r.targetDay, mdPath: r.mdPath });
+      else if (r.error) logLine("warn", "daily report failed", { error: r.error });
+    } catch (e) {
+      logLine("warn", "daily report scheduler unavailable", { error: e.message });
+    }
   }
 
   await loop();
