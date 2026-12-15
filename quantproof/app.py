@@ -9,12 +9,12 @@ import io
 import csv
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request, Header, Depends
 from fastapi.responses import HTMLResponse, JSONResponse, FileResponse
 from pydantic import BaseModel, Field
 import uvicorn
 
-from . import config, analysis, store, report as rpt, pdf
+from . import config, analysis, store, report as rpt, pdf, security
 
 app = FastAPI(title="JEV QuantProof", version="0.1.0")
 
@@ -22,6 +22,23 @@ app = FastAPI(title="JEV QuantProof", version="0.1.0")
 @app.on_event("startup")
 def _startup():
     store.init_db()
+
+
+def _require_auth(request: Request, x_api_token: str | None = Header(default=None)):
+    """鉴权依赖：API_TOKEN 设置后，写接口与敏感读接口强制校验。"""
+    ok, reason = security.auth_check(x_api_token)
+    if not ok:
+        raise HTTPException(401, reason)
+    return x_api_token
+
+
+def _rate_limit(request: Request, x_api_token: str | None = Header(default=None)):
+    """限流依赖：写接口滑动窗口限流。"""
+    ckey = security.client_identity(request)
+    ok, reason = security.rate_limit_check(ckey, request.url.path)
+    if not ok:
+        raise HTTPException(429, reason)
+    return ckey
 
 
 class CheckReq(BaseModel):
@@ -66,6 +83,7 @@ def health():
         "chrome": pdf.chrome_path(),
         "red_line": {"real_money": config.REAL_MONEY,
                      "real_exchange_orders": config.REAL_EXCHANGE_ORDERS},
+        "security": security.export_security_status(),
         "status": "OK",
     }
 
@@ -85,14 +103,30 @@ def pricing():
 
 
 def _parse_bars_csv(text: str) -> list:
+    # 大小/结构校验（fail-closed，超限 BLOCKED）
+    ok, reason = security.validate_content(text)
+    if not ok:
+        raise ValueError(reason)
     reader = csv.DictReader(io.StringIO(text))
     required = {"t", "o", "h", "l", "c", "v"}
     if not reader.fieldnames or not required.issubset(set(reader.fieldnames)):
         raise ValueError("CSV_HEADER_MISSING: need t,o,h,l,c,v")
     bars = []
     for row in reader:
-        bars.append({k: float(row[k]) if k != "t" else int(float(row[k]))
-                     for k in ("t", "o", "h", "l", "c", "v")})
+        try:
+            bar = {k: float(row[k]) if k != "t" else int(float(row[k]))
+                   for k in ("t", "o", "h", "l", "c", "v")}
+        except (ValueError, TypeError, KeyError):
+            raise ValueError("CSV_INVALID_VALUE: non-numeric cell")
+        # 拒绝 NaN/inf（float("nan") 会通过 float() 但不该进入引擎）
+        import math
+        for k in ("o", "h", "l", "c", "v"):
+            if not math.isfinite(bar[k]):
+                raise ValueError(f"CSV_NON_FINITE_VALUE: {k}")
+        bars.append(bar)
+    ok2, reason2 = security.validate_bars_finite(bars)
+    if not ok2:
+        raise ValueError(reason2)
     return bars
 
 
@@ -104,6 +138,10 @@ def _resolve_data(req) -> tuple:
     if req.source == "upload":
         if not req.content.strip():
             raise HTTPException(400, "CSV_CONTENT_REQUIRED")
+        # 文件名校验（拒绝路径穿越）
+        fn_ok, fn_reason = security.validate_filename(req.filename)
+        if not fn_ok:
+            raise HTTPException(400, fn_reason)
         try:
             bars = _parse_bars_csv(req.content)
         except Exception as e:
@@ -114,8 +152,11 @@ def _resolve_data(req) -> tuple:
 
 
 @app.post("/api/check")
-def check_data(req: CheckReq):
+def check_data(req: CheckReq, _auth=Depends(_require_auth), _rl=Depends(_rate_limit)):
     """数据完整性检查：只校验，不产生任何盈利结论。"""
+    fn_ok, fn_reason = security.validate_filename(req.filename)
+    if not fn_ok:
+        return {"ok": False, "reason": "PARSE_FAILED", "detail": fn_reason}
     try:
         bars = _parse_bars_csv(req.content)
     except Exception as e:
@@ -193,7 +234,7 @@ def _quickcheck_error(reason: str, detail: str, filename: str) -> dict:
 
 
 @app.post("/api/quickcheck")
-def quickcheck(req: QuickCheckReq):
+def quickcheck(req: QuickCheckReq, _auth=Depends(_require_auth), _rl=Depends(_rate_limit)):
     """免费体检：真实跑冻结引擎，只返回摘要指标；完整审计留给付费。"""
     if not req.content.strip():
         return _quickcheck_error("CSV_CONTENT_REQUIRED", "CSV 内容为空 / empty CSV", req.filename)
@@ -233,7 +274,7 @@ def quickcheck(req: QuickCheckReq):
 
 
 @app.post("/api/analyze")
-def analyze(req: AnalyzeReq):
+def analyze(req: AnalyzeReq, _auth=Depends(_require_auth), _rl=Depends(_rate_limit)):
     """核心分析：返回真实引擎输出与完整性结果；缺数据 BLOCKED/UNKNOWN，不编造。"""
     bars, meta, fng = _resolve_data(req)
     integrity = analysis.integrity_check(bars)
@@ -242,8 +283,11 @@ def analyze(req: AnalyzeReq):
 
 
 @app.post("/api/report")
-def generate_report(req: ReportReq):
+def generate_report(req: ReportReq, _auth=Depends(_require_auth), _rl=Depends(_rate_limit)):
     """生成报告：真实分析 → HTML → PDF → 落库。未付款不阻断（人工复核模式）。"""
+    # 订单归属校验：order_id 必须存在且格式合法
+    if not security.secure_order_id(req.order_id):
+        raise HTTPException(400, "INVALID_ORDER_ID")
     order = store.get_order(req.order_id)
     if not order:
         raise HTTPException(404, "ORDER_NOT_FOUND")
@@ -270,16 +314,21 @@ def generate_report(req: ReportReq):
 
 
 @app.get("/api/report/{report_id}/pdf")
-def download_pdf(report_id: str):
+def download_pdf(report_id: str, _auth=Depends(_require_auth)):
+    if not security.secure_order_id(report_id):
+        raise HTTPException(400, "INVALID_REPORT_ID")
     rec = store.get_report(report_id)
     if not rec or not rec.get("pdf_path") or not Path(rec["pdf_path"]).exists():
         raise HTTPException(404, "PDF_NOT_FOUND")
+    # 越权防护：报告必须归属一个存在的订单（无主报告拒绝下载）
+    if not rec.get("order_id") or not store.get_order(rec["order_id"]):
+        raise HTTPException(404, "REPORT_ORDER_MISSING")
     return FileResponse(rec["pdf_path"], media_type="application/pdf",
                         filename=f"{report_id}.pdf")
 
 
 @app.post("/api/order")
-def create_order(req: OrderReq):
+def create_order(req: OrderReq, _auth=Depends(_require_auth), _rl=Depends(_rate_limit)):
     try:
         order = store.create_order(req.email, req.plan)
     except ValueError as e:
@@ -290,8 +339,10 @@ def create_order(req: OrderReq):
 
 
 @app.get("/api/order/{order_id}/status")
-def order_status(order_id: str):
+def order_status(order_id: str, _auth=Depends(_require_auth)):
     """只读订单进度：UNPAID→awaiting_payment；PAID_MANUAL→paid_manual；有报告PDF→report_ready/delivered。"""
+    if not security.secure_order_id(order_id):
+        raise HTTPException(404, "ORDER_NOT_FOUND")
     order = store.get_order(order_id)
     if not order:
         raise HTTPException(404, "ORDER_NOT_FOUND")
@@ -317,13 +368,25 @@ def order_status(order_id: str):
 
 
 @app.get("/api/orders")
-def list_orders():
+def list_orders(_auth=Depends(_require_auth)):
     return {"ok": True, "orders": store.list_orders(), "ledger": store.ledger_summary()}
 
 
 @app.get("/api/reports")
-def list_reports():
+def list_reports(_auth=Depends(_require_auth)):
     return {"ok": True, "reports": store.list_reports()}
+
+
+@app.delete("/api/order/{order_id}")
+def delete_order(order_id: str, _auth=Depends(_require_auth)):
+    """删除订单及关联报告（客户数据删除机制，仅主理人授权调用）。"""
+    if not security.secure_order_id(order_id):
+        raise HTTPException(400, "INVALID_ORDER_ID")
+    try:
+        result = store.delete_order(order_id)
+    except ValueError as e:
+        raise HTTPException(404, str(e))
+    return {"ok": True, **result}
 
 
 @app.get("/", response_class=HTMLResponse)
